@@ -411,7 +411,7 @@ class MainActivity : Activity() {
         val search = EditText(this).apply {
             hint = "Search for apps, settings, and files"
             textSize = 14f
-            singleLine = true
+            isSingleLine = true
             setTextColor(textColor)
             setHintTextColor(muted)
             setPadding(dp(14), dp(4), dp(14), dp(4))
@@ -478,7 +478,7 @@ class MainActivity : Activity() {
             setText(initial)
             setTextColor(textColor)
             setHintTextColor(muted)
-            singleLine = true
+            isSingleLine = true
             background = rounded(panelLight, 14)
             setPadding(dp(14), dp(12), dp(14), dp(12))
         }
@@ -523,7 +523,7 @@ class MainActivity : Activity() {
             hint = "Filter applications"
             setTextColor(textColor)
             setHintTextColor(muted)
-            singleLine = true
+            isSingleLine = true
             background = rounded(panelLight, 14)
             setPadding(dp(14), dp(10), dp(14), dp(10))
         }
