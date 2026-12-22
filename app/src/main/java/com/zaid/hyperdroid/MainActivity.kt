@@ -22,7 +22,7 @@ class MainActivity : Activity() {
     private fun showDesktop() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
             setPadding(24, 28, 24, 18)
         }
         root.addView(TextView(this).apply {
