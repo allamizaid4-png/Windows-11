@@ -3,20 +3,78 @@ package com.zaid.hyperdroid
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
     private val background = Color.rgb(22, 32, 48)
     private val taskbarColor = Color.rgb(35, 48, 68)
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        showDesktop()
+        showStartupScreen()
+        handler.postDelayed({ showDesktop() }, 1800L)
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun showStartupScreen() {
+        window.statusBarColor = background
+        window.navigationBarColor = background
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(24), dp(28), dp(24))
+            setBackgroundColor(background)
+            alpha = 0f
+        }
+
+        val logo = TextView(this).apply {
+            text = "⊞"
+            textSize = 82f
+            setTextColor(Color.rgb(0, 120, 215))
+            gravity = Gravity.CENTER
+        }
+        root.addView(logo, LinearLayout.LayoutParams(-1, dp(112)))
+
+        root.addView(TextView(this).apply {
+            text = "HyperDroid"
+            textSize = 29f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, dp(48)))
+
+        root.addView(TextView(this).apply {
+            text = "Starting your Windows experience"
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, dp(36)))
+
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(
+                Color.rgb(0, 120, 215)
+            )
+        }
+        root.addView(progress, LinearLayout.LayoutParams(dp(176), dp(4)).apply {
+            topMargin = dp(24)
+        })
+
+        setContentView(root)
+        root.animate().alpha(1f).setDuration(450L).start()
     }
 
     private fun showDesktop() {
@@ -91,5 +149,10 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 }
