@@ -1,0 +1,77 @@
+name: Analyze original HyperDroid APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install APK analysis tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool unzip
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+
+      - name: Decode and inspect APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="original-hyperdroid/هايبر درويد.apk"
+          test -s "$APK"
+          mkdir -p analysis-output
+          {
+            echo "# HyperDroid APK analysis"
+            echo
+            echo "- APK size: $(stat -c '%s bytes' "$APK")"
+            echo
+            echo "## APK archive contents"
+            unzip -l "$APK"
+          } > analysis-output/report.txt
+
+          apktool d -f "$APK" -o analysis-output/decoded
+          {
+            echo
+            echo "## Application manifest"
+            sed -n '1,240p' analysis-output/decoded/AndroidManifest.xml
+            echo
+            echo "## Resource and asset file inventory"
+            find analysis-output/decoded/res analysis-output/decoded/assets -type f -printf '%p (%s bytes)\n' 2>/dev/null | sort
+            echo
+            echo "## Native libraries"
+            find analysis-output/decoded/lib -type f -printf '%p (%s bytes)\n' 2>/dev/null | sort
+          } >> analysis-output/report.txt
+
+          # Keep the analysis artifact focused on resources and metadata, not executable DEX code.
+          mkdir -p analysis-output/resource-review
+          cp -a analysis-output/decoded/res analysis-output/resource-review/ 2>/dev/null || true
+          cp -a analysis-output/decoded/assets analysis-output/resource-review/ 2>/dev/null || true
+          cp analysis-output/decoded/AndroidManifest.xml analysis-output/resource-review/ 2>/dev/null || true
+          cp -a analysis-output/decoded/original analysis-output/resource-review/ 2>/dev/null || true
+          cd analysis-output
+          zip -qr hyperdroid-resource-review.zip resource-review
+          cd ..
+          echo "Analysis completed. Resource review archive created." >> "$GITHUB_STEP_SUMMARY"
+          echo "APK size: $(stat -c '%s bytes' "$APK")" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload analysis report and resource review
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperdroid-original-analysis
+          path: |
+            analysis-output/report.txt
+            analysis-output/hyperdroid-resource-review.zip
+          if-no-files-found: error
+          retention-days: 7
