@@ -499,6 +499,10 @@ class MainActivity : Activity() {
             root.addView(panelView, FrameLayout.LayoutParams(w, h, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
                 bottomMargin = dp(68)
             })
+            panelView.alpha = 0f
+            panelView.translationY = dp(18).toFloat()
+            panelView.animate().alpha(1f).translationY(0f).setDuration(190L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
             startPanel = panelView
         }
     
@@ -577,6 +581,10 @@ class MainActivity : Activity() {
                 leftMargin = dp(8)
                 bottomMargin = dp(68)
             })
+            panel.alpha = 0f
+            panel.translationY = dp(14).toFloat()
+            panel.animate().alpha(1f).translationY(0f).setDuration(170L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
             quickPanel = panel
         }
     
@@ -697,6 +705,12 @@ class MainActivity : Activity() {
             }
             layer.addView(shell, FrameLayout.LayoutParams(width, height, Gravity.CENTER))
             shell.tag = "normal"
+            shell.alpha = 0f
+            shell.scaleX = 0.97f
+            shell.scaleY = 0.97f
+            shell.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            header.setOnClickListener { shell.bringToFront() }
             return shell
         }
     
@@ -1154,7 +1168,7 @@ class MainActivity : Activity() {
         currentScreen = "about"
         val (page, body) = makePage("About HyperDroid", "Windows-inspired desktop experience for Android")
         body.addView(label("HyperDroid", 28f, textColor, true))
-        body.addView(label("Version 0.4.1", 14f, muted))
+        body.addView(label("Version 0.4.3", 14f, muted))
         addGap(body, 20)
         body.addView(label("What this app does", 16f, textColor, true))
         body.addView(label("• Provides a desktop-style home screen, Start menu, taskbar, app list, search, settings shortcuts and a Windows-inspired lock preview.\n• Can be used as a regular app or selected as the Android Home launcher.\n• Uses Android to open installed applications and protected files.",
