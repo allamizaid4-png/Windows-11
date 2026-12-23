@@ -387,8 +387,11 @@ class MainActivity : Activity() {
             center.addView(search, LinearLayout.LayoutParams(dp(150), dp(42)).apply {
                 leftMargin = dp(5); rightMargin = dp(5)
             })
-            center.addView(taskbarButton("⊞", 31f) { toggleStartMenu() },
-                LinearLayout.LayoutParams(dp(50), dp(48)))
+            center.addView(WindowsLogoView(this).apply {
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { toggleStartMenu() }
+            }, LinearLayout.LayoutParams(dp(42), dp(42)))
             center.addView(taskbarButton("▦", 22f) { showApps() },
                 LinearLayout.LayoutParams(dp(46), dp(48)))
             taskbar.addView(center, FrameLayout.LayoutParams(-2, -1, Gravity.CENTER))
@@ -473,7 +476,7 @@ class MainActivity : Activity() {
             section.addView(label("المثبتة", 16f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(30), 1f))
             section.addView(label("الكل  ›", 12f, Color.LTGRAY), LinearLayout.LayoutParams(-2, dp(30)))
             panelView.addView(section)
-            val grid = android.widget.GridLayout(this).apply { columnCount = 4 }
+            val grid = android.widget.GridLayout(this).apply { columnCount = 4; rowCount = 2 }
             addStartTile(grid, "📁", "الملفات") { showExplorer() }
             addStartTile(grid, "⚙️", "الإعدادات") { showSettings() }
             addStartTile(grid, "🌐", "المتصفح") { openBrowser() }
