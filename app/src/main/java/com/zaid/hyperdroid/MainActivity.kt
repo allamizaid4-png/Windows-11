@@ -920,8 +920,6 @@ class MainActivity : Activity() {
             createDesktopWindow("الإعدادات", outer, "⚙️")
         }
     
-        private fun showSearch
-
         private fun showSearch(initial: String = "") {
         val (page, body) = makePage("Search", "Find apps installed on this device")
         val field = EditText(this).apply {
