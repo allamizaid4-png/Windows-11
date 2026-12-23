@@ -1,0 +1,1 @@
+Original HyperDroid APK resources
