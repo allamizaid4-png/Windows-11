@@ -1317,50 +1317,66 @@ class MainActivity : Activity() {
             val h = height.toFloat()
             if (w <= 0f || h <= 0f) return
             val midnight = prefs.getString("wallpaper", "blue") == "midnight"
-            val top = if (midnight) Color.rgb(3, 12, 28) else Color.rgb(5, 22, 48)
-            val bottom = if (midnight) Color.rgb(8, 35, 72) else Color.rgb(10, 65, 120)
-            backgroundPaint.shader = LinearGradient(0f, 0f, w, h, top, bottom, Shader.TileMode.CLAMP)
+            val bgTop = if (midnight) Color.rgb(5, 16, 38) else Color.rgb(177, 205, 255)
+            val bgBottom = if (midnight) Color.rgb(10, 38, 86) else Color.rgb(218, 231, 255)
+            backgroundPaint.shader = LinearGradient(0f, 0f, w, h, bgTop, bgBottom, Shader.TileMode.CLAMP)
             canvas.drawRect(0f, 0f, w, h, backgroundPaint)
             backgroundPaint.shader = null
 
-            val cx = w * 0.69f
-            val cy = h * 0.49f
-            val radius = minOf(w, h) * 0.44f
-            bloomPaint.shader = RadialGradient(
-                cx, cy, radius,
-                intArrayOf(Color.argb(160, 0, 145, 255), Color.argb(72, 0, 75, 170), Color.TRANSPARENT),
-                floatArrayOf(0f, 0.62f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(cx, cy, radius, bloomPaint)
+            val cx = w * 0.57f
+            val cy = h * 0.56f
+            val scale = minOf(w, h)
+            val glow = RadialGradient(cx, cy, scale * 0.78f,
+                intArrayOf(Color.argb(100, 255, 255, 255), Color.TRANSPARENT),
+                null, Shader.TileMode.CLAMP)
+            bloomPaint.shader = glow
+            canvas.drawRect(0f, 0f, w, h, bloomPaint)
             bloomPaint.shader = null
 
-            val colors = intArrayOf(
-                Color.rgb(27, 150, 245),
-                Color.rgb(0, 91, 190),
-                Color.rgb(58, 181, 255)
-            )
-            petalPaint.shader = LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius,
-                colors, null, Shader.TileMode.CLAMP)
-            petalPaint.alpha = 205
-            canvas.save()
-            canvas.rotate(-28f, cx, cy)
-            val rw = radius * 0.96f
-            val rh = radius * 0.30f
-            val rect = android.graphics.RectF(cx - rw, cy - rh, cx + rw, cy + rh)
-            canvas.drawRoundRect(rect, rh, rh, petalPaint)
-            canvas.rotate(90f, cx, cy)
-            canvas.drawRoundRect(rect, rh, rh, petalPaint)
-            canvas.restore()
+            fun ribbon(points: FloatArray, colors: IntArray, alpha: Int = 255) {
+                val p = Path()
+                p.moveTo(cx + points[0] * scale, cy + points[1] * scale)
+                p.cubicTo(cx + points[2] * scale, cy + points[3] * scale,
+                    cx + points[4] * scale, cy + points[5] * scale,
+                    cx + points[6] * scale, cy + points[7] * scale)
+                p.cubicTo(cx + points[8] * scale, cy + points[9] * scale,
+                    cx + points[10] * scale, cy + points[11] * scale,
+                    cx + points[12] * scale, cy + points[13] * scale)
+                p.cubicTo(cx + points[14] * scale, cy + points[15] * scale,
+                    cx + points[16] * scale, cy + points[17] * scale,
+                    cx + points[18] * scale, cy + points[19] * scale)
+                p.close()
+                petalPaint.shader = LinearGradient(cx - scale * 0.5f, cy - scale * 0.5f,
+                    cx + scale * 0.65f, cy + scale * 0.55f, colors, null, Shader.TileMode.CLAMP)
+                petalPaint.alpha = alpha
+                canvas.drawPath(p, petalPaint)
+            }
+            if (midnight) {
+                ribbon(floatArrayOf(-.95f,.15f,-.45f,-.65f,.35f,-.85f,.65f,-.42f,
+                    .92f,-.05f,.75f,.55f,.20f,.72f,-.30f,.88f,-.88f,.65f,-.95f,.15f),
+                    intArrayOf(Color.rgb(0,65,150),Color.rgb(0,24,75),Color.rgb(0,105,210)))
+            } else {
+                // Layered folded blue ribbons inspired by the Windows 11 bloom wallpaper.
+                ribbon(floatArrayOf(-.92f,.06f,-.72f,-.45f,-.15f,-.82f,.35f,-.62f,
+                    .82f,-.43f,.98f,.10f,.64f,.50f,.35f,.82f,-.30f,.96f,-.92f,.06f),
+                    intArrayOf(Color.rgb(0,155,255),Color.rgb(0,83,205),Color.rgb(0,42,142)))
+                ribbon(floatArrayOf(-.98f,.35f,-.80f,-.05f,-.30f,-.38f,.12f,-.28f,
+                    .58f,-.18f,.80f,.15f,.48f,.48f,.18f,.78f,-.42f,.90f,-.98f,.35f),
+                    intArrayOf(Color.rgb(0,190,255),Color.rgb(0,107,226),Color.rgb(0,53,170)))
+                ribbon(floatArrayOf(-.52f,-.52f,-.15f,-.95f,.50f,-.88f,.78f,-.42f,
+                    .98f,-.08f,.72f,.36f,.38f,.48f,.02f,.66f,-.48f,.44f,-.52f,-.52f),
+                    intArrayOf(Color.rgb(70,195,255),Color.rgb(0,119,230),Color.rgb(0,49,160)))
+                ribbon(floatArrayOf(-.82f,.02f,-.46f,-.30f,-.05f,-.42f,.30f,-.20f,
+                    .68f,.02f,.70f,.35f,.34f,.56f,.05f,.78f,-.48f,.58f,-.82f,.02f),
+                    intArrayOf(Color.rgb(0,205,255),Color.rgb(0,125,238),Color.rgb(0,58,185)), 235)
+            }
             petalPaint.shader = null
             petalPaint.alpha = 255
-
-            val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(cx, cy, radius * 0.42f,
-                    intArrayOf(Color.argb(150, 135, 215, 255), Color.argb(20, 70, 165, 255), Color.TRANSPARENT),
-                    null, Shader.TileMode.CLAMP)
+            val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(cx - scale * .25f, cy - scale * .3f, cx + scale * .3f,
+                    cy + scale * .25f, Color.argb(95,255,255,255), Color.TRANSPARENT, Shader.TileMode.CLAMP)
             }
-            canvas.drawCircle(cx, cy, radius * 0.42f, glow)
+            canvas.drawCircle(cx - scale * .08f, cy - scale * .10f, scale * .24f, highlight)
         }
     }
 }
