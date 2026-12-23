@@ -16,57 +16,46 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install APK analysis tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y apktool unzip
-          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
-
-      - name: Decode and inspect APK
+      - name: Extract APK resources without decompiling code
         shell: bash
         run: |
           set -euo pipefail
           APK="original-hyperdroid/هايبر درويد.apk"
           test -s "$APK"
-          mkdir -p analysis-output
+          mkdir -p analysis-output/raw analysis-output/resource-review
+          unzip -t "$APK" > analysis-output/archive-validation.txt
+          unzip -q "$APK" -d analysis-output/raw
+
           {
-            echo "# HyperDroid APK analysis"
+            echo "# HyperDroid APK resource analysis"
             echo
             echo "- APK size: $(stat -c '%s bytes' "$APK")"
+            echo "- ZIP validation: passed"
             echo
-            echo "## APK archive contents"
+            echo "## APK archive entries"
             unzip -l "$APK"
-          } > analysis-output/report.txt
-
-          apktool d -f "$APK" -o analysis-output/decoded
-          {
             echo
-            echo "## Application manifest"
-            sed -n '1,240p' analysis-output/decoded/AndroidManifest.xml
+            echo "## Resource inventory"
+            find analysis-output/raw/res analysis-output/raw/assets -type f -printf '%p (%s bytes)\n' 2>/dev/null | sort || true
             echo
-            echo "## Resource and asset file inventory"
-            find analysis-output/decoded/res analysis-output/decoded/assets -type f -printf '%p (%s bytes)\n' 2>/dev/null | sort
+            echo "## Manifest and resource table"
+            ls -lh analysis-output/raw/AndroidManifest.xml analysis-output/raw/resources.arsc 2>/dev/null || true
             echo
             echo "## Native libraries"
-            find analysis-output/decoded/lib -type f -printf '%p (%s bytes)\n' 2>/dev/null | sort
-          } >> analysis-output/report.txt
+            find analysis-output/raw/lib -type f -printf '%p (%s bytes)\n' 2>/dev/null | sort || true
+          } > analysis-output/report.txt
 
-          # Keep the analysis artifact focused on resources and metadata, not executable DEX code.
-          mkdir -p analysis-output/resource-review
-          cp -a analysis-output/decoded/res analysis-output/resource-review/ 2>/dev/null || true
-          cp -a analysis-output/decoded/assets analysis-output/resource-review/ 2>/dev/null || true
-          cp analysis-output/decoded/AndroidManifest.xml analysis-output/resource-review/ 2>/dev/null || true
-          cp -a analysis-output/decoded/original analysis-output/resource-review/ 2>/dev/null || true
+          # Export only app resources and metadata; do not include executable DEX files.
+          for item in res assets AndroidManifest.xml resources.arsc; do
+            if [ -e "analysis-output/raw/$item" ]; then
+              cp -a "analysis-output/raw/$item" analysis-output/resource-review/
+            fi
+          done
+
           cd analysis-output
           zip -qr hyperdroid-resource-review.zip resource-review
           cd ..
-          echo "Analysis completed. Resource review archive created." >> "$GITHUB_STEP_SUMMARY"
+          echo "Resource extraction completed using the APK ZIP structure; no bytecode decompilation was attempted." >> "$GITHUB_STEP_SUMMARY"
           echo "APK size: $(stat -c '%s bytes' "$APK")" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload analysis report and resource review
