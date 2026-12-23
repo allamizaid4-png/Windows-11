@@ -175,36 +175,23 @@ class MainActivity : Activity() {
 
     private fun showBootScreen() {
         currentScreen = "boot"
-        showImmersive(true)
+        // Windows-style startup: black screen, centered Windows logo and rotating white dots.
+        showImmersive(false)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
         window.setBackgroundDrawableResource(android.R.color.black)
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        val center = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-        }
-        center.addView(WindowsLogoView(this), LinearLayout.LayoutParams(dp(92), dp(92)))
-        val dots = label("•  •  •", 19f, Color.rgb(210, 215, 222), false, Gravity.CENTER)
-        dots.alpha = 0.25f
-        center.addView(dots, LinearLayout.LayoutParams(dp(100), dp(38)).apply {
-            topMargin = dp(25)
+        val logo = WindowsLogoView(this)
+        root.addView(logo, FrameLayout.LayoutParams(dp(52), dp(52), Gravity.CENTER).apply {
+            topMargin = -dp(150)
         })
-        root.addView(center, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        val spinner = BootSpinnerView(this)
+        root.addView(spinner, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER).apply {
+            topMargin = dp(185)
+        })
         setContentView(root)
-
-        val frames = floatArrayOf(0.18f, 0.42f, 0.68f, 1f, 0.68f, 0.42f)
-        var frame = 0
-        val pulse = object : Runnable {
-            override fun run() {
-                if (currentScreen != "boot" || isFinishing) return
-                dots.alpha = frames[frame % frames.size]
-                frame++
-                handler.postDelayed(this, 180L)
-            }
-        }
-        handler.post(pulse)
     }
 
     private fun showImmersive(enabled: Boolean) {
@@ -1281,6 +1268,34 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
+    }
+
+    private inner class BootSpinnerView(context: Context) : View(context) {
+        private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        private val tick = object : Runnable {
+            override fun run() {
+                if (currentScreen != "boot" || isFinishing) return
+                invalidate()
+                postDelayed(this, 45L)
+            }
+        }
+        init { post(tick) }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width / 2f
+            val cy = height / 2f
+            val radius = dp(13).toFloat()
+            val dotRadius = dp(1.8f)
+            val phase = (android.os.SystemClock.uptimeMillis() / 90L) % 8L
+            for (i in 0 until 8) {
+                val angle = Math.PI * 2.0 * i / 8.0 - Math.PI / 2.0
+                val x = cx + kotlin.math.cos(angle).toFloat() * radius
+                val y = cy + kotlin.math.sin(angle).toFloat() * radius
+                val age = (i - phase.toInt() + 8) % 8
+                dotPaint.alpha = 55 + (7 - age) * 28
+                canvas.drawCircle(x, y, dotRadius, dotPaint)
+            }
+        }
     }
 
     private inner class WindowsLogoView(context: Context) : View(context) {
