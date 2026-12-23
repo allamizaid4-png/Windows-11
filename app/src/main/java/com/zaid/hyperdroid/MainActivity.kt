@@ -177,8 +177,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        center.addView(label("⊞", 76f, Color.rgb(82, 177, 255), true, Gravity.CENTER),
-            LinearLayout.LayoutParams(-1, dp(100)))
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.hyperdroid_icon)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "HyperDroid Windows 11 inspired logo"
+        }
+        center.addView(logo, LinearLayout.LayoutParams(dp(104), dp(104)).apply {
+            bottomMargin = dp(10)
+        })
         center.addView(label("HyperDroid", 30f, textColor, true, Gravity.CENTER))
         center.addView(label("Starting your Windows experience", 13f, muted, false, Gravity.CENTER))
         val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
