@@ -31,6 +31,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.SeekBar
+import android.media.AudioManager
+import org.json.JSONArray
 import android.widget.Toast
 import android.text.Editable
 import android.text.TextWatcher
@@ -49,6 +52,9 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("hyperdroid_settings", MODE_PRIVATE) }
 
     private var desktopRoot: FrameLayout? = null
+    private var windowLayer: FrameLayout? = null
+    private var desktopIconColumn: LinearLayout? = null
+    private var quickPanel: View? = null
     private var startPanel: View? = null
     private var clockView: TextView? = null
     private var dateView: TextView? = null
@@ -309,175 +315,614 @@ class MainActivity : Activity() {
     }
 
     private fun showDesktop() {
-        currentScreen = "desktop"
-        showImmersive(false)
-        window.statusBarColor = Color.rgb(15, 31, 54)
-        window.navigationBarColor = Color.rgb(20, 34, 56)
-        val root = FrameLayout(this)
-        desktopRoot = root
-        startPanel = null
-        root.addView(WallpaperView(this))
-
-        val shade = View(this).apply { setBackgroundColor(Color.argb(18, 0, 5, 18)) }
-        root.addView(shade, FrameLayout.LayoutParams(-1, -1))
-
-        val icons = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(16), dp(8), dp(8))
+            currentScreen = "desktop"
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            window.statusBarColor = Color.TRANSPARENT
+            window.navigationBarColor = Color.BLACK
+            val root = FrameLayout(this)
+            desktopRoot = root
+            startPanel = null
+            quickPanel = null
+            root.addView(WallpaperView(this), FrameLayout.LayoutParams(-1, -1))
+    
+            val icons = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                setPadding(dp(8), dp(10), dp(8), dp(8))
+            }
+            desktopIconColumn = icons
+            addDesktopShortcut(icons, "🖥️", "هذا الكمبيوتر") { showExplorer() }
+            addDesktopShortcut(icons, "🛍️", "المتجر") { openBrowser() }
+            addDesktopShortcut(icons, "🌐", "كروم") { launchAppByName("Chrome") }
+            addDesktopShortcut(icons, "✦", "ChatGPT") { openBrowserUrl("https://chatgpt.com") }
+            addDesktopShortcut(icons, "▶️", "YouTube") { openBrowserUrl("https://youtube.com") }
+            addDesktopShortcut(icons, "📱", "تطبيقات Android") { showApps() }
+            loadSavedWebShortcuts().forEach { item ->
+                addDesktopShortcut(icons, "🌐", item.first) { openBrowserUrl(item.second) }
+            }
+            root.addView(icons, FrameLayout.LayoutParams(dp(104), -2, Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(12)
+                marginEnd = dp(10)
+            })
+    
+            val taskbar = FrameLayout(this).apply {
+                background = rounded(Color.argb(238, 28, 31, 35), 0)
+                elevation = dp(10).toFloat()
+            }
+            val left = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), 0, dp(8), 0)
+            }
+            val timeBox = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+            }
+            taskbarClock = label("", 12f, Color.WHITE, false, Gravity.CENTER)
+            dateView = label("", 9f, Color.LTGRAY, false, Gravity.CENTER)
+            timeBox.addView(taskbarClock)
+            timeBox.addView(dateView)
+            left.addView(timeBox, LinearLayout.LayoutParams(dp(78), dp(48)))
+            left.addView(taskbarButton("⌃", 23f) { toggleQuickSettings() },
+                LinearLayout.LayoutParams(dp(40), dp(44)))
+            taskbar.addView(left, FrameLayout.LayoutParams(-2, -1, Gravity.START or Gravity.CENTER_VERTICAL))
+    
+            val center = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            center.addView(taskbarButton("⚙", 24f) { showSettings() },
+                LinearLayout.LayoutParams(dp(48), dp(48)))
+            center.addView(taskbarButton("📁", 25f) { showExplorer() },
+                LinearLayout.LayoutParams(dp(48), dp(48)))
+            val search = TextView(this).apply {
+                text = "بحث     ⌕"
+                textSize = 14f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                background = rounded(Color.rgb(55, 58, 65), 24, Color.argb(45, 255, 255, 255))
+                isClickable = true
+                setOnClickListener { showSearch() }
+            }
+            center.addView(search, LinearLayout.LayoutParams(dp(150), dp(42)).apply {
+                leftMargin = dp(5); rightMargin = dp(5)
+            })
+            center.addView(taskbarButton("⊞", 31f) { toggleStartMenu() },
+                LinearLayout.LayoutParams(dp(50), dp(48)))
+            center.addView(taskbarButton("▦", 22f) { showApps() },
+                LinearLayout.LayoutParams(dp(46), dp(48)))
+            taskbar.addView(center, FrameLayout.LayoutParams(-2, -1, Gravity.CENTER))
+    
+            val right = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(6), 0, dp(12), 0)
+            }
+            right.addView(taskbarButton("◖  ◉  ▣", 15f) { toggleQuickSettings() },
+                LinearLayout.LayoutParams(dp(78), dp(44)))
+            right.addView(label("☁", 23f, Color.LTGRAY, false, Gravity.CENTER),
+                LinearLayout.LayoutParams(dp(38), dp(44)))
+            taskbar.addView(right, FrameLayout.LayoutParams(-2, -1, Gravity.END or Gravity.CENTER_VERTICAL))
+    
+            root.addView(taskbar, FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM))
+            windowLayer = FrameLayout(this)
+            root.addView(windowLayer, FrameLayout.LayoutParams(-1, -1))
+            setContentView(root)
+            updateClocks()
         }
-        addDesktopShortcut(icons, "🖥", "This PC") { showExplorer() }
-        addDesktopShortcut(icons, "📁", "Files") { openFilePicker() }
-        addDesktopShortcut(icons, "🌐", "Browser") { openBrowser() }
-        addDesktopShortcut(icons, "⚙", "Settings") { showSettings() }
-        addDesktopShortcut(icons, "📱", "Android apps") { showApps() }
-        root.addView(icons, FrameLayout.LayoutParams(dp(100), -2, Gravity.TOP or Gravity.START))
-
-        val taskbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(7), dp(12), dp(7))
-            background = rounded(Color.argb(225, 17, 31, 53), 18, Color.argb(65, 220, 240, 255))
+    
+        private fun addDesktopShortcut(parent: LinearLayout, icon: String, name: String, action: () -> Unit) {
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(3), dp(4), dp(3), dp(4))
+                isClickable = true
+                isFocusable = true
+                background = rounded(Color.argb(0, 255, 255, 255), 8)
+                setOnClickListener { action() }
+            }
+            item.addView(label(icon, 29f, Color.WHITE, false, Gravity.CENTER),
+                LinearLayout.LayoutParams(-1, dp(40)))
+            item.addView(label(name, 10f, Color.WHITE, false, Gravity.CENTER),
+                LinearLayout.LayoutParams(-1, dp(24)))
+            parent.addView(item, LinearLayout.LayoutParams(-1, dp(72)))
         }
-        val start = taskbarButton("⊞", 28f) { toggleStartMenu() }
-        taskbar.addView(start, LinearLayout.LayoutParams(dp(48), dp(46)))
-        val search = taskbarButton("⌕", 25f) { showSearch() }
-        taskbar.addView(search, LinearLayout.LayoutParams(dp(46), dp(46)))
-        val appsButton = taskbarButton("▦", 21f) { showApps() }
-        taskbar.addView(appsButton, LinearLayout.LayoutParams(dp(46), dp(46)))
-        taskbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        val wifi = taskbarButton("◖", 18f) { openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
-        taskbar.addView(wifi, LinearLayout.LayoutParams(dp(36), dp(42)))
-        val settings = taskbarButton("⚙", 19f) { showQuickSettings() }
-        taskbar.addView(settings, LinearLayout.LayoutParams(dp(38), dp(42)))
-        val clockColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(6), 0, dp(4), 0)
-        }
-        taskbarClock = label("", 12f, textColor, false, Gravity.CENTER)
-        clockColumn.addView(taskbarClock)
-        clockColumn.addView(label("ENG", 9f, muted, false, Gravity.CENTER))
-        taskbar.addView(clockColumn, LinearLayout.LayoutParams(dp(62), dp(44)))
-        root.addView(taskbar, FrameLayout.LayoutParams(-1, dp(60), Gravity.BOTTOM).apply {
-            setMargins(dp(10), 0, dp(10), dp(10))
-        })
-
-        val tip = label("HyperDroid  •  Android-powered desktop", 11f,
-            Color.argb(210, 255, 255, 255), false, Gravity.CENTER)
-        root.addView(tip, FrameLayout.LayoutParams(-1, dp(24), Gravity.TOP).apply {
-            topMargin = dp(8)
-        })
-        root.setOnClickListener {
+    
+        private fun taskbarButton(value: String, size: Float, action: () -> Unit): TextView =
+            label(value, size, Color.WHITE, true, Gravity.CENTER).apply {
+                isClickable = true
+                isFocusable = true
+                background = rounded(Color.argb(0, 255, 255, 255), 10)
+                setOnClickListener { action() }
+            }
+    
+        private fun toggleStartMenu() {
+            val root = desktopRoot ?: return
             if (startPanel != null) {
                 root.removeView(startPanel)
                 startPanel = null
+                return
+            }
+            quickPanel?.let { root.removeView(it); quickPanel = null }
+            val panelView = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(18), dp(16), dp(18), dp(14))
+                background = rounded(Color.argb(248, 31, 35, 41), 18, Color.argb(55, 255, 255, 255))
+                elevation = dp(28).toFloat()
+            }
+            val search = EditText(this).apply {
+                hint = "اكتب هنا للبحث"
+                textSize = 14f
+                isSingleLine = true
+                setTextColor(Color.WHITE)
+                setHintTextColor(Color.LTGRAY)
+                setPadding(dp(14), dp(4), dp(14), dp(4))
+                background = rounded(Color.rgb(49, 53, 60), 12)
+                textDirection = View.TEXT_DIRECTION_RTL
+                setOnEditorActionListener { _, _, _ ->
+                    showSearch(text.toString())
+                    true
+                }
+            }
+            panelView.addView(search, LinearLayout.LayoutParams(-1, dp(44)))
+            addGap(panelView, 14)
+            val section = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            section.addView(label("المثبتة", 16f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(30), 1f))
+            section.addView(label("الكل  ›", 12f, Color.LTGRAY), LinearLayout.LayoutParams(-2, dp(30)))
+            panelView.addView(section)
+            val grid = android.widget.GridLayout(this).apply { columnCount = 4 }
+            addStartTile(grid, "📁", "الملفات") { showExplorer() }
+            addStartTile(grid, "⚙️", "الإعدادات") { showSettings() }
+            addStartTile(grid, "🌐", "المتصفح") { openBrowser() }
+            addStartTile(grid, "▦", "التطبيقات") { showApps() }
+            addStartTile(grid, "📝", "ملاحظات") { showNotesWindow() }
+            addStartTile(grid, "🛍️", "تثبيت تطبيق") { showInstallerWindow() }
+            panelView.addView(grid, LinearLayout.LayoutParams(-1, dp(170)))
+            addGap(panelView, 8)
+            panelView.addView(label("موصى به", 14f, Color.WHITE, true))
+            getLaunchableApps().take(4).forEach { info ->
+                panelView.addView(appRow(info) { launchApp(info) })
+            }
+            val footer = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(4), dp(7), dp(4), 0)
+            }
+            footer.addView(label("This PC   ●", 12f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(34), 1f))
+            footer.addView(taskbarButton("⏻", 22f) { showPowerMenu() }, LinearLayout.LayoutParams(dp(42), dp(38)))
+            panelView.addView(footer)
+            val w = minOf(dp(440), resources.displayMetrics.widthPixels - dp(24))
+            val h = minOf(dp(560), resources.displayMetrics.heightPixels - dp(100))
+            root.addView(panelView, FrameLayout.LayoutParams(w, h, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                bottomMargin = dp(68)
+            })
+            startPanel = panelView
+        }
+    
+        private fun addStartTile(parent: android.widget.GridLayout, icon: String, name: String, action: () -> Unit) {
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(3), dp(4), dp(3), dp(4))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { action() }
+            }
+            tile.addView(label(icon, 25f, Color.WHITE, false, Gravity.CENTER),
+                LinearLayout.LayoutParams(-1, dp(38)))
+            tile.addView(label(name, 10f, Color.WHITE, false, Gravity.CENTER),
+                LinearLayout.LayoutParams(-1, dp(26)))
+            parent.addView(tile, android.widget.GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(68)
+                columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+            })
+        }
+    
+        private fun toggleQuickSettings() {
+            val root = desktopRoot ?: return
+            if (quickPanel != null) {
+                root.removeView(quickPanel)
+                quickPanel = null
+                return
+            }
+            startPanel?.let { root.removeView(it); startPanel = null }
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(15), dp(15), dp(15), dp(12))
+                background = rounded(Color.argb(248, 31, 35, 41), 18, Color.argb(55, 255, 255, 255))
+                elevation = dp(30).toFloat()
+            }
+            val grid = android.widget.GridLayout(this).apply { columnCount = 3 }
+            addQuickTile(grid, "ᛒ", "بلوتوث") { openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
+            addQuickTile(grid, "⇅", "الإنترنت") { openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
+            addQuickTile(grid, "♧", "إمكانية الوصول") { openSystemSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+            addQuickTile(grid, "☾", "السمة") { showPersonalization() }
+            addQuickTile(grid, "⇧", "مشاركة قريبة") { openSystemSettings(Settings.ACTION_SETTINGS) }
+            addQuickTile(grid, "⌁", "وضع التركيز") { openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS) }
+            panel.addView(grid, LinearLayout.LayoutParams(-1, dp(190)))
+            addGap(panel, 8)
+            val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val volumeRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val seek = SeekBar(this).apply {
+                max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                progress = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                        if (fromUser) audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0)
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) {}
+                    override fun onStopTrackingTouch(bar: SeekBar?) {}
+                })
+            }
+            volumeRow.addView(seek, LinearLayout.LayoutParams(0, dp(42), 1f))
+            volumeRow.addView(label("🔊", 20f, Color.WHITE, false, Gravity.CENTER), LinearLayout.LayoutParams(dp(38), dp(42)))
+            panel.addView(volumeRow)
+            val footer = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            footer.addView(taskbarButton("⚙", 21f) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(42)))
+            footer.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            footer.addView(label(batteryPercentage().toString() + "%  ▣", 13f, Color.WHITE, false, Gravity.CENTER))
+            panel.addView(footer)
+            val width = minOf(dp(390), resources.displayMetrics.widthPixels - dp(20))
+            root.addView(panel, FrameLayout.LayoutParams(width, dp(330), Gravity.BOTTOM or Gravity.START).apply {
+                leftMargin = dp(8)
+                bottomMargin = dp(68)
+            })
+            quickPanel = panel
+        }
+    
+        private fun addQuickTile(parent: android.widget.GridLayout, icon: String, title: String, action: () -> Unit) {
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(7), dp(4), dp(5))
+                background = rounded(Color.rgb(48, 53, 60), 11)
+                isClickable = true
+                setOnClickListener { action() }
+            }
+            tile.addView(label(icon, 22f, Color.WHITE, false, Gravity.CENTER), LinearLayout.LayoutParams(-1, dp(34)))
+            tile.addView(label(title, 10f, Color.WHITE, false, Gravity.CENTER), LinearLayout.LayoutParams(-1, dp(22)))
+            parent.addView(tile, android.widget.GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(83)
+                columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+                setMargins(dp(3), dp(3), dp(3), dp(3))
+            })
+        }
+    
+        private fun batteryPercentage(): Int {
+            val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+            return if (level >= 0 && scale > 0) level * 100 / scale else 100
+        }
+    
+        private fun loadSavedWebShortcuts(): List<Pair<String, String>> {
+            val array = try { JSONArray(prefs.getString("web_shortcuts", "[]")) } catch (_: Exception) { JSONArray() }
+            return (0 until array.length()).mapNotNull { index ->
+                try {
+                    val item = array.getJSONObject(index)
+                    item.optString("name").takeIf { it.isNotBlank() }?.let { it to item.optString("url") }
+                } catch (_: Exception) { null }
             }
         }
-        setContentView(root)
-        updateClocks()
-    }
-
-    private fun addDesktopShortcut(parent: LinearLayout, icon: String, name: String, action: () -> Unit) {
-        val item = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(4), dp(5), dp(4), dp(5))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { action() }
-        }
-        item.addView(label(icon, 31f, textColor, false, Gravity.CENTER),
-            LinearLayout.LayoutParams(-1, dp(42)))
-        item.addView(label(name, 11f, textColor, false, Gravity.CENTER),
-            LinearLayout.LayoutParams(-1, dp(25)))
-        parent.addView(item, LinearLayout.LayoutParams(dp(82), dp(78)))
-    }
-
-    private fun taskbarButton(value: String, size: Float, action: () -> Unit): TextView =
-        label(value, size, textColor, true, Gravity.CENTER).apply {
-            isClickable = true
-            isFocusable = true
-            background = rounded(Color.argb(0, 255, 255, 255), 12)
-            setOnClickListener { action() }
-        }
-
-    private fun toggleStartMenu() {
-        val root = desktopRoot ?: return
-        if (startPanel != null) {
-            root.removeView(startPanel)
-            startPanel = null
-            return
-        }
-        val panelView = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(18), dp(20), dp(18))
-            background = rounded(Color.argb(245, 23, 38, 61), 24, Color.argb(95, 210, 230, 255))
-            elevation = dp(24).toFloat()
-        }
-        val search = EditText(this).apply {
-            hint = "Search for apps, settings, and files"
-            textSize = 14f
-            isSingleLine = true
-            setTextColor(textColor)
-            setHintTextColor(muted)
-            setPadding(dp(14), dp(4), dp(14), dp(4))
-            background = rounded(Color.rgb(47, 65, 91), 12)
-            setOnEditorActionListener { _, _, _ ->
-                val query = text.toString()
-                showSearch(query)
-                true
+    
+        private fun openBrowserUrl(value: String) {
+            try {
+                val uri = android.net.Uri.parse(value.trim())
+                if (uri.scheme != "https" && uri.scheme != "http") {
+                    Toast.makeText(this, "استخدم رابطاً يبدأ بـ https:// أو http://", Toast.LENGTH_SHORT).show()
+                    return
+                }
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (_: Exception) {
+                Toast.makeText(this, "تعذر فتح الرابط", Toast.LENGTH_SHORT).show()
             }
         }
-        panelView.addView(search, LinearLayout.LayoutParams(-1, dp(46)))
-        addGap(panelView, 17)
-        panelView.addView(label("Pinned", 19f, textColor, true))
-        addGap(panelView, 10)
-        val grid = android.widget.GridLayout(this).apply { columnCount = 3 }
-        addStartTile(grid, "📁", "File Explorer") { showExplorer() }
-        addStartTile(grid, "⚙", "Settings") { showSettings() }
-        addStartTile(grid, "🌐", "Browser") { openBrowser() }
-        addStartTile(grid, "▦", "All apps") { showApps() }
-        addStartTile(grid, "🔒", "Lock") { showLockScreen() }
-        addStartTile(grid, "📱", "Android") { openSystemSettings(Settings.ACTION_SETTINGS) }
-        panelView.addView(grid, LinearLayout.LayoutParams(-1, dp(190)))
-        addGap(panelView, 12)
-        val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        bottom.addView(label("HyperDroid User", 13f, textColor, true), LinearLayout.LayoutParams(0, dp(38), 1f))
-        val power = label("⏻", 24f, textColor, true, Gravity.CENTER)
-        power.background = rounded(Color.rgb(47, 65, 91), 12)
-        bottom.addView(power, LinearLayout.LayoutParams(dp(46), dp(42)))
-        power.setOnClickListener { showPowerMenu() }
-        panelView.addView(bottom)
-        val params = FrameLayout.LayoutParams(
-            resources.displayMetrics.widthPixels.coerceAtMost(dp(560)) - dp(24),
-            dp(420),
-            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        ).apply { bottomMargin = dp(78) }
-        root.addView(panelView, params)
-        startPanel = panelView
-    }
-
-    private fun addStartTile(parent: android.widget.GridLayout, icon: String, name: String, action: () -> Unit) {
-        val tile = LinearLayout(this).apply {
+    
+        private fun launchAppByName(part: String) {
+            val app = getLaunchableApps().firstOrNull {
+                it.loadLabel(packageManager).toString().contains(part, true)
+            }
+            if (app != null) launchApp(app) else openBrowserUrl("https://www.google.com")
+        }
+    
+        private fun createDesktopWindow(title: String, content: View, icon: String = "▣"): FrameLayout? {
+            val layer = windowLayer ?: return null
+            val width = minOf(dp(620), resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(280))
+            val height = minOf(dp(570), resources.displayMetrics.heightPixels - dp(100)).coerceAtLeast(dp(260))
+            val shell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = rounded(Color.rgb(29, 32, 36), 13, Color.argb(70, 255, 255, 255))
+                elevation = dp(24).toFloat()
+                clipToOutline = true
+            }
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), dp(4), dp(8), dp(4))
+                background = rounded(Color.rgb(35, 38, 43), 12)
+            }
+            header.addView(label(icon, 17f, Color.WHITE, false, Gravity.CENTER), LinearLayout.LayoutParams(dp(30), dp(34)))
+            val titleView = label(title, 13f, Color.WHITE, false, Gravity.START)
+            header.addView(titleView, LinearLayout.LayoutParams(0, dp(34), 1f))
+            val minimize = taskbarButton("—", 18f) { shell.visibility = View.GONE }
+            val maximize = taskbarButton("□", 17f) {
+                val lp = shell.layoutParams as FrameLayout.LayoutParams
+                if (shell.tag == "max") {
+                    lp.width = width; lp.height = height; lp.gravity = Gravity.CENTER
+                    shell.tag = "normal"
+                } else {
+                    lp.width = -1; lp.height = height + dp(38); lp.gravity = Gravity.CENTER
+                    shell.tag = "max"
+                }
+                shell.layoutParams = lp
+            }
+            val close = taskbarButton("×", 22f) { layer.removeView(shell) }
+            header.addView(minimize, LinearLayout.LayoutParams(dp(36), dp(34)))
+            header.addView(maximize, LinearLayout.LayoutParams(dp(36), dp(34)))
+            header.addView(close, LinearLayout.LayoutParams(dp(36), dp(34)))
+            shell.addView(header, LinearLayout.LayoutParams(-1, dp(42)))
+            val body = FrameLayout(this).apply { setPadding(dp(12), dp(10), dp(12), dp(12)) }
+            body.addView(content, FrameLayout.LayoutParams(-1, -1))
+            shell.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+            var downX = 0f
+            var downY = 0f
+            var baseX = 0f
+            var baseY = 0f
+            titleView.setOnTouchListener { _, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = event.rawX; downY = event.rawY
+                        baseX = shell.translationX; baseY = shell.translationY
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        shell.translationX = baseX + event.rawX - downX
+                        shell.translationY = baseY + event.rawY - downY
+                        true
+                    }
+                    MotionEvent.ACTION_UP -> true
+                    else -> false
+                }
+            }
+            layer.addView(shell, FrameLayout.LayoutParams(width, height, Gravity.CENTER))
+            shell.tag = "normal"
+            return shell
+        }
+    
+        private fun windowContent(): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
             setPadding(dp(4), dp(4), dp(4), dp(4))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { action() }
         }
-        tile.addView(label(icon, 26f, textColor, false, Gravity.CENTER),
-            LinearLayout.LayoutParams(-1, dp(40)))
-        tile.addView(label(name, 11f, textColor, false, Gravity.CENTER),
-            LinearLayout.LayoutParams(-1, dp(30)))
-        parent.addView(tile, android.widget.GridLayout.LayoutParams().apply {
-            width = 0
-            height = dp(76)
-            columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
-        })
-    }
+    
+        private fun showNotesWindow() {
+            val body = windowContent()
+            val note = EditText(this).apply {
+                hint = "اكتب ملاحظاتك هنا..."
+                setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY)
+                gravity = Gravity.TOP
+                minLines = 8
+                background = rounded(Color.rgb(43, 46, 52), 10)
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                setText(prefs.getString("notes", ""))
+            }
+            note.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    prefs.edit().putString("notes", s?.toString().orEmpty()).apply()
+                }
+                override fun afterTextChanged(s: Editable?) {}
+            })
+            body.addView(note, LinearLayout.LayoutParams(-1, -1))
+            createDesktopWindow("المفكرة", body, "📝")
+        }
+    
+        private fun showInstallerWindow() {
+            val body = windowContent()
+            body.addView(label("اسم التطبيق", 14f, Color.WHITE, true))
+            val name = EditText(this).apply {
+                hint = "مثال: تطبيق الويب"
+                setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY)
+                background = rounded(Color.rgb(46, 50, 56), 9)
+                setPadding(dp(12), 0, dp(12), 0)
+            }
+            body.addView(name, LinearLayout.LayoutParams(-1, dp(48)))
+            addGap(body, 10)
+            body.addView(label("أدخل عنوان URL", 14f, Color.WHITE, true))
+            val url = EditText(this).apply {
+                hint = "https://www.example.com"
+                inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
+                setSingleLine(true)
+                setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY)
+                background = rounded(Color.rgb(46, 50, 56), 9)
+                setPadding(dp(12), 0, dp(12), 0)
+            }
+            body.addView(url, LinearLayout.LayoutParams(-1, dp(48)))
+            val shortcut = android.widget.CheckBox(this).apply {
+                text = "إنشاء اختصار على سطح المكتب"
+                setTextColor(Color.WHITE)
+                isChecked = true
+            }
+            body.addView(shortcut)
+            addGap(body, 14)
+            val install = label("تثبيت", 15f, Color.WHITE, true, Gravity.CENTER)
+            install.background = rounded(Color.rgb(0, 145, 230), 9)
+            body.addView(install, LinearLayout.LayoutParams(dp(120), dp(44)))
+            install.setOnClickListener {
+                val appName = name.text.toString().trim()
+                val address = url.text.toString().trim()
+                if (appName.isBlank() || !(address.startsWith("https://") || address.startsWith("http://"))) {
+                    Toast.makeText(this, "أدخل اسم التطبيق ورابطاً صحيحاً", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                if (shortcut.isChecked) {
+                    val values = JSONArray(prefs.getString("web_shortcuts", "[]"))
+                    values.put(org.json.JSONObject().put("name", appName).put("url", address))
+                    prefs.edit().putString("web_shortcuts", values.toString()).apply()
+                    desktopIconColumn?.let { column ->
+                        addDesktopShortcut(column, "🌐", appName) { openBrowserUrl(address) }
+                    }
+                }
+                Toast.makeText(this, "تمت إضافة اختصار الويب داخل HyperDroid", Toast.LENGTH_LONG).show()
+                openBrowserUrl(address)
+            }
+            createDesktopWindow("إضافة تطبيق", body, "🛍️")
+        }
+    
+        private fun openWindowFilePicker(type: String) {
+            try {
+                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    this.type = type
+                }
+                startActivity(pick)
+            } catch (_: Exception) {
+                Toast.makeText(this, "منتقي ملفات Android غير متاح", Toast.LENGTH_SHORT).show()
+            }
+        }
+    
+        private fun showExplorerWindow() {
+            val body = windowContent()
+            val address = EditText(this).apply {
+                setText("هذا الكمبيوتر  ›  الصفحة الرئيسية")
+                isSingleLine = true
+                setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY)
+                background = rounded(Color.rgb(45, 48, 54), 8)
+                setPadding(dp(12), 0, dp(12), 0)
+            }
+            body.addView(address, LinearLayout.LayoutParams(-1, dp(42)))
+            addGap(body, 8)
+            val tool = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf("جديد", "فرز", "عرض", "خيارات").forEach { value ->
+                val t = label(value, 11f, Color.WHITE, false, Gravity.CENTER)
+                t.background = rounded(Color.rgb(43, 47, 54), 7)
+                tool.addView(t, LinearLayout.LayoutParams(0, dp(34), 1f).apply {
+                    setMargins(dp(2), 0, dp(2), 0)
+                })
+            }
+            body.addView(tool)
+            addGap(body, 10)
+            body.addView(label("المجلدات", 14f, Color.WHITE, true))
+            addGap(body, 6)
+            val rows = listOf(
+                Triple("المستندات", "📄", "text/*"),
+                Triple("التنزيلات", "⬇️", "*/*"),
+                Triple("الصور", "🖼️", "image/*"),
+                Triple("الموسيقى", "🎵", "audio/*"),
+                Triple("مقاطع الفيديو", "🎬", "video/*")
+            )
+            rows.forEach { (title, icon, mime) ->
+                body.addView(actionTile(title, "فتح من مساحة Android", icon) { openWindowFilePicker(mime) },
+                    LinearLayout.LayoutParams(-1, dp(58)))
+                addGap(body, 5)
+            }
+            addGap(body, 10)
+            body.addView(label("الأجهزة ومحركات الأقراص", 14f, Color.WHITE, true))
+            body.addView(actionTile("وحدة التخزين الداخلية", "تصفح الملفات بموافقة Android", "▰") {
+                openWindowFilePicker("*/*")
+            })
+            body.addView(label("تُعرض الملفات من خلال منتقي Android الآمن.", 11f, Color.LTGRAY))
+            createDesktopWindow("مستكشف الملفات", body, "📁")
+        }
+    
+        private fun showModeSettingsWindow() {
+            val body = windowContent()
+            body.addView(actionTile("الوضع الأول: تطبيق عادي", "تشغيل HyperDroid كتطبيق Android", "▢") {
+                prefs.edit().putString("mode", "normal").apply()
+                Toast.makeText(this, "تم حفظ وضع التطبيق العادي", Toast.LENGTH_SHORT).show()
+            })
+            addGap(body, 8)
+            body.addView(actionTile("الوضع الثاني: سطح المكتب", "اختيار HyperDroid كمشغّل Home", "⊞") {
+                requestHomeRole()
+            })
+            addGap(body, 8)
+            body.addView(actionTile("العودة إلى مشغّل Android", "اختيار المشغّل الأصلي من إعدادات النظام", "↩") {
+                openHomeSettings()
+            })
+            createDesktopWindow("النظام", body, "⚙")
+        }
+    
+        private fun showSettingsWindow() {
+            val outer = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setBackgroundColor(Color.rgb(29, 32, 36))
+            }
+            val side = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(6), dp(8), dp(6), dp(8))
+                background = rounded(Color.rgb(35, 38, 43), 8)
+            }
+            val content = ScrollView(this)
+            val details = windowContent()
+            content.addView(details)
+            val categories = listOf(
+                "النظام" to "🖥️", "بلوتوث والأجهزة" to "ᛒ", "تخصيص" to "🎨",
+                "التطبيقات" to "▦", "الحسابات" to "👤", "الوقت واللغة" to "◷",
+                "الخصوصية والأمان" to "🛡", "تحديث الكمبيوتر" to "↻"
+            )
+            categories.forEachIndexed { index, pair ->
+                val tile = label(pair.second + "  " + pair.first, 11f, Color.WHITE, false, Gravity.CENTER_VERTICAL)
+                tile.setPadding(dp(6), dp(4), dp(6), dp(4))
+                tile.background = rounded(if (index == 0) Color.rgb(55, 60, 68) else Color.TRANSPARENT, 7)
+                tile.setOnClickListener {
+                    details.removeAllViews()
+                    details.addView(label(pair.first, 23f, Color.WHITE, true))
+                    addGap(details, 16)
+                    when (index) {
+                        0 -> {
+                            details.addView(label("معلومات الجهاز", 16f, Color.WHITE, true))
+                            details.addView(label("HyperDroid  •  Android " + Build.VERSION.RELEASE + "\n" +
+                                Build.MANUFACTURER + " " + Build.MODEL, 13f, Color.LTGRAY))
+                            listOf("العرض", "الصوت", "وحدة التخزين", "المشغل الافتراضي", "تعدد المهام").forEach { t ->
+                                addGap(details, 8)
+                                details.addView(actionTile(t, "إعدادات " + t, "▣") {
+                                    when (t) {
+                                        "العرض" -> openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
+                                        "الصوت" -> openSystemSettings(Settings.ACTION_SOUND_SETTINGS)
+                                        "وحدة التخزين" -> openSystemSettings(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+                                        "المشغل الافتراضي" -> showModeSettingsWindow()
+                                        else -> Toast.makeText(this, "النوافذ المتعددة مفعلة داخل HyperDroid", Toast.LENGTH_SHORT).show()
+                                    }
+                                })
+                            }
+                        }
+                        1 -> details.addView(actionTile("Bluetooth", "إدارة الأجهزة اللاسلكية", "ᛒ") { openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) })
+                        2 -> {
+                            details.addView(actionTile("الخلفية الزرقاء", "خلفية سطح المكتب", "🌊") {
+                                prefs.edit().putString("wallpaper", "blue").apply(); showDesktop()
+                            })
+                            details.addView(actionTile("المظهر الليلي", "تغيير درجات الخلفية", "🌙") {
+                                prefs.edit().putString("wallpaper", "midnight").apply(); showDesktop()
+                            })
+                        }
+                        3 -> details.addView(actionTile("التطبيقات المثبتة", "عرض التطبيقات على الجهاز", "▦") { showApps() })
+                        4 -> details.addView(actionTile("حساب الجهاز", "إعدادات حساب Android", "👤") { openSystemSettings(Settings.ACTION_SYNC_SETTINGS) })
+                        5 -> details.addView(actionTile("التاريخ والوقت", "المنطقة الزمنية والساعة", "◷") { openSystemSettings(Settings.ACTION_DATE_SETTINGS) })
+                        6 -> details.addView(actionTile("الخصوصية", "إدارة أذونات التطبيقات", "🛡") { openSystemSettings(Settings.ACTION_PRIVACY_SETTINGS) })
+                        7 -> details.addView(actionTile("تحديثات Android", "فتح تحديث النظام", "↻") { openSystemSettings(Settings.ACTION_SETTINGS) })
+                    }
+                }
+                side.addView(tile, LinearLayout.LayoutParams(dp(136), dp(42)))
+            }
+            outer.addView(side, LinearLayout.LayoutParams(dp(150), -1))
+            outer.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
+            side.getChildAt(0).performClick()
+            createDesktopWindow("الإعدادات", outer, "⚙️")
+        }
+    
+        private fun showSearch
 
-    private fun showSearch(initial: String = "") {
+        private fun showSearch(initial: String = "") {
         val (page, body) = makePage("Search", "Find apps installed on this device")
         val field = EditText(this).apply {
             hint = "Type an app name"
@@ -598,23 +1043,23 @@ class MainActivity : Activity() {
     }
 
     private fun showExplorer() {
-        currentScreen = "explorer"
-        showImmersive(false)
-        val (page, body) = makePage("File Explorer", "Browse files stored on your Android device")
-        body.addView(actionTile("Internal storage", "Open documents and folders", "📁") { openFilePicker() })
-        addGap(body)
-        body.addView(actionTile("Images and photos", "Choose an image from your device", "🖼") { openContentPicker("image/*") })
-        addGap(body)
-        body.addView(actionTile("Audio files", "Choose music or audio", "♫") { openContentPicker("audio/*") })
-        addGap(body)
-        body.addView(actionTile("Downloads", "Browse downloaded documents", "⬇") { openFilePicker() })
-        addGap(body, 18)
-        body.addView(label("Android controls file access. HyperDroid opens the system file picker and does not scan private folders.",
-            12f, muted))
-        setContentView(page)
-    }
+            if (windowLayer != null) {
+                showExplorerWindow()
+            } else {
+                currentScreen = "explorer"
+                val (page, body) = makePage("مستكشف الملفات", "تصفح ملفات Android")
+                body.addView(actionTile("وحدة التخزين الداخلية", "فتح الملفات والمجلدات", "📁") { openFilePicker() })
+                addGap(body)
+                body.addView(actionTile("الصور", "اختيار الصور", "🖼️") { openContentPicker("image/*") })
+                addGap(body)
+                body.addView(actionTile("الصوت", "اختيار ملفات الصوت", "♫") { openContentPicker("audio/*") })
+                addGap(body)
+                body.addView(actionTile("التنزيلات", "اختيار الملفات المنزلة", "⬇️") { openFilePicker() })
+                setContentView(page)
+            }
+        }
 
-    private fun openFilePicker() = openContentPicker("*/*")
+        private fun openFilePicker() = openContentPicker("*/*")
 
     private fun openContentPicker(type: String) {
         try {
@@ -637,44 +1082,21 @@ class MainActivity : Activity() {
     }
 
     private fun showSettings() {
-        currentScreen = "settings"
-        showImmersive(false)
-        val (page, body) = makePage("Settings", "Personalize and manage HyperDroid")
-        body.addView(label("System", 17f, textColor, true))
-        addGap(body, 8)
-        body.addView(actionTile("Mode and launcher", "Choose normal app or default Home launcher", "▣") {
-            showModeSettings()
-        })
-        addGap(body, 8)
-        body.addView(actionTile("Lock screen", "Preview the Windows-inspired welcome screen", "🔒") {
-            showLockScreen()
-        })
-        addGap(body, 8)
-        body.addView(actionTile("Android settings", "Wi-Fi, Bluetooth, display, sound and accounts", "⚙") {
-            openSystemSettings(Settings.ACTION_SETTINGS)
-        })
-        addGap(body, 18)
-        body.addView(label("Personalization", 17f, textColor, true))
-        addGap(body, 8)
-        body.addView(actionTile("Wallpaper and colors", "Choose the desktop appearance", "🎨") {
-            showPersonalization()
-        })
-        addGap(body, 8)
-        body.addView(actionTile("Taskbar and Start", "Open the Start menu and installed apps", "⊞") {
-            toggleStartMenuFromSettings()
-        })
-        addGap(body, 18)
-        body.addView(label("About", 17f, textColor, true))
-        addGap(body, 8)
-        body.addView(actionTile("About HyperDroid", "Version, limitations and project information", "ⓘ") {
-            showAbout()
-        })
-        body.addView(label("HyperDroid is a Windows-inspired Android launcher, not a replacement operating system.",
-            11f, muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
-        setContentView(page)
-    }
+            if (windowLayer != null) {
+                showSettingsWindow()
+            } else {
+                currentScreen = "settings"
+                val (page, body) = makePage("الإعدادات", "إدارة HyperDroid")
+                body.addView(actionTile("النظام والمشغّل", "اختيار وضع التطبيق أو سطح المكتب", "▣") { showModeSettings() })
+                addGap(body)
+                body.addView(actionTile("التخصيص والخلفية", "اختيار مظهر سطح المكتب", "🎨") { showPersonalization() })
+                addGap(body)
+                body.addView(actionTile("إعدادات Android", "الشبكة والصوت والعرض", "⚙") { openSystemSettings(Settings.ACTION_SETTINGS) })
+                setContentView(page)
+            }
+        }
 
-    private fun showModeSettings() {
+        private fun showModeSettings() {
         currentScreen = "mode"
         showImmersive(false)
         val (page, body) = makePage("Mode and launcher", "Android remains installed and keeps its data")
@@ -719,31 +1141,18 @@ class MainActivity : Activity() {
     }
 
     private fun showQuickSettings() {
-        currentScreen = "quick"
-        val (page, body) = makePage("Quick settings", "These controls open Android system panels")
-        body.addView(actionTile("Wi-Fi", "Manage wireless networks", "◖") {
-            openSystemSettings(Settings.ACTION_WIFI_SETTINGS)
-        })
-        addGap(body, 8)
-        body.addView(actionTile("Bluetooth", "Connect wireless devices", "ᛒ") {
-            openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
-        })
-        addGap(body, 8)
-        body.addView(actionTile("Display", "Brightness, refresh rate and screen timeout", "☼") {
-            openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
-        })
-        addGap(body, 8)
-        body.addView(actionTile("Sound", "Volume and audio options", "♫") {
-            openSystemSettings(Settings.ACTION_SOUND_SETTINGS)
-        })
-        addGap(body, 8)
-        body.addView(actionTile("All Android settings", "Open the full Android settings app", "⚙") {
-            openSystemSettings(Settings.ACTION_SETTINGS)
-        })
-        setContentView(page)
-    }
+            if (desktopRoot != null) toggleQuickSettings() else {
+                val (page, body) = makePage("الإعدادات السريعة", "تحكم بإعدادات الجهاز")
+                body.addView(actionTile("Wi-Fi", "إدارة الشبكات", "◖") { openSystemSettings(Settings.ACTION_WIFI_SETTINGS) })
+                addGap(body)
+                body.addView(actionTile("Bluetooth", "الأجهزة اللاسلكية", "ᛒ") { openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) })
+                addGap(body)
+                body.addView(actionTile("الصوت", "مستوى الصوت", "♫") { openSystemSettings(Settings.ACTION_SOUND_SETTINGS) })
+                setContentView(page)
+            }
+        }
 
-    private fun showAbout() {
+        private fun showAbout() {
         currentScreen = "about"
         val (page, body) = makePage("About HyperDroid", "Windows-inspired desktop experience for Android")
         body.addView(label("HyperDroid", 28f, textColor, true))
@@ -838,7 +1247,7 @@ class MainActivity : Activity() {
     private fun updateClocks() {
         val now = Date()
         val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
-        val fullDate = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(now)
+        val fullDate = SimpleDateFormat("d/M/yyyy", Locale.getDefault()).format(now)
         clockView?.text = time
         dateView?.text = fullDate
         taskbarClock?.text = time
