@@ -174,36 +174,36 @@ class MainActivity : Activity() {
 
     private fun showBootScreen() {
         currentScreen = "boot"
-        showImmersive(false)
-        val root = FrameLayout(this)
-        root.addView(WallpaperView(this))
-        val shade = View(this).apply { setBackgroundColor(Color.argb(95, 2, 12, 30)) }
-        root.addView(shade, FrameLayout.LayoutParams(-1, -1))
+        showImmersive(true)
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
+        window.setBackgroundDrawableResource(android.R.color.black)
+
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         val center = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        val logo = ImageView(this).apply {
-            setImageResource(R.drawable.hyperdroid_icon)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "HyperDroid Windows 11 inspired logo"
-        }
-        center.addView(logo, LinearLayout.LayoutParams(dp(104), dp(104)).apply {
-            bottomMargin = dp(10)
+        center.addView(WindowsLogoView(this), LinearLayout.LayoutParams(dp(92), dp(92)))
+        val dots = label("•  •  •", 19f, Color.rgb(210, 215, 222), false, Gravity.CENTER)
+        dots.alpha = 0.25f
+        center.addView(dots, LinearLayout.LayoutParams(dp(100), dp(38)).apply {
+            topMargin = dp(25)
         })
-        center.addView(label("HyperDroid", 30f, textColor, true, Gravity.CENTER))
-        center.addView(label("Starting your Windows experience", 13f, muted, false, Gravity.CENTER))
-        val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            isIndeterminate = true
-            indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.rgb(105, 190, 255))
-        }
-        center.addView(progress, LinearLayout.LayoutParams(dp(180), dp(4)).apply {
-            topMargin = dp(28)
-        })
-        root.addView(center, FrameLayout.LayoutParams(-1, -1))
+        root.addView(center, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         setContentView(root)
-        window.statusBarColor = navy
-        window.navigationBarColor = navy
+
+        val frames = floatArrayOf(0.18f, 0.42f, 0.68f, 1f, 0.68f, 0.42f)
+        var frame = 0
+        val pulse = object : Runnable {
+            override fun run() {
+                if (currentScreen != "boot" || isFinishing) return
+                dots.alpha = frames[frame % frames.size]
+                frame++
+                handler.postDelayed(this, 180L)
+            }
+        }
+        handler.post(pulse)
     }
 
     private fun showImmersive(enabled: Boolean) {
@@ -331,10 +331,10 @@ class MainActivity : Activity() {
                 setPadding(dp(8), dp(10), dp(8), dp(8))
             }
             desktopIconColumn = icons
-            addDesktopShortcut(icons, "🖥️", "هذا الكمبيوتر") { showExplorer() }
-            addDesktopShortcut(icons, "🛍️", "المتجر") { openBrowser() }
+            addDesktopShortcut(icons, "▣", "هذا الكمبيوتر") { showExplorer() }
+            addDesktopShortcut(icons, "🛍", "المتجر") { openBrowser() }
             addDesktopShortcut(icons, "🌐", "كروم") { launchAppByName("Chrome") }
-            addDesktopShortcut(icons, "✦", "ChatGPT") { openBrowserUrl("https://chatgpt.com") }
+            addDesktopShortcut(icons, "✳", "ChatGPT") { openBrowserUrl("https://chatgpt.com") }
             addDesktopShortcut(icons, "▶️", "YouTube") { openBrowserUrl("https://youtube.com") }
             addDesktopShortcut(icons, "📱", "تطبيقات Android") { showApps() }
             loadSavedWebShortcuts().forEach { item ->
@@ -346,7 +346,7 @@ class MainActivity : Activity() {
             })
     
             val taskbar = FrameLayout(this).apply {
-                background = rounded(Color.argb(238, 28, 31, 35), 0)
+                background = rounded(Color.argb(232, 25, 29, 34), 0)
                 elevation = dp(10).toFloat()
             }
             val left = LinearLayout(this).apply {
@@ -447,7 +447,7 @@ class MainActivity : Activity() {
             val panelView = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(18), dp(16), dp(18), dp(14))
-                background = rounded(Color.argb(248, 31, 35, 41), 18, Color.argb(55, 255, 255, 255))
+                background = rounded(Color.argb(246, 30, 34, 40), 18, Color.argb(55, 255, 255, 255))
                 elevation = dp(28).toFloat()
             }
             val search = EditText(this).apply {
@@ -533,7 +533,7 @@ class MainActivity : Activity() {
             val panel = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(15), dp(15), dp(15), dp(12))
-                background = rounded(Color.argb(248, 31, 35, 41), 18, Color.argb(55, 255, 255, 255))
+                background = rounded(Color.argb(246, 30, 34, 40), 18, Color.argb(55, 255, 255, 255))
                 elevation = dp(30).toFloat()
             }
             val grid = android.widget.GridLayout(this).apply { columnCount = 3 }
@@ -1277,6 +1277,33 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
+    }
+
+    private inner class WindowsLogoView(context: Context) : View(context) {
+        private val panePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) return
+            val gap = w * 0.075f
+            val skew = w * 0.045f
+            val paneW = (w - gap) / 2f
+            val paneH = (h - gap) / 2f
+            val colors = intArrayOf(Color.rgb(0, 174, 239), Color.rgb(0, 120, 215), Color.rgb(0, 92, 190))
+            val rects = arrayOf(
+                android.graphics.RectF(skew, 0f, paneW, paneH - gap * 0.12f),
+                android.graphics.RectF(paneW + gap, 0f, w - skew * 0.25f, paneH - gap * 0.12f),
+                android.graphics.RectF(0f, paneH + gap, paneW - skew * 0.15f, h),
+                android.graphics.RectF(paneW + gap, paneH + gap, w, h)
+            )
+            rects.forEachIndexed { index, rect ->
+                panePaint.shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+                    colors[index % colors.size], Color.rgb(0, 100, 205), Shader.TileMode.CLAMP)
+                canvas.drawRoundRect(rect, w * 0.012f, w * 0.012f, panePaint)
+            }
+            panePaint.shader = null
+        }
     }
 
     private inner class WallpaperView(context: Context) : View(context) {
