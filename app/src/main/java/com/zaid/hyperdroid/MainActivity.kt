@@ -347,25 +347,16 @@ class MainActivity : Activity() {
             })
     
             val taskbar = FrameLayout(this).apply {
-                background = rounded(Color.argb(232, 25, 29, 34), 0)
-                elevation = dp(10).toFloat()
+                background = rounded(Color.argb(238, 244, 247, 251), 0)
+                elevation = dp(14).toFloat()
             }
             val left = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(14), 0, dp(8), 0)
             }
-            val timeBox = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-            }
-            taskbarClock = label("", 12f, Color.WHITE, false, Gravity.CENTER)
-            dateView = label("", 9f, Color.LTGRAY, false, Gravity.CENTER)
-            timeBox.addView(taskbarClock)
-            timeBox.addView(dateView)
-            left.addView(timeBox, LinearLayout.LayoutParams(dp(78), dp(48)))
-            left.addView(taskbarButton("⌃", 23f) { toggleQuickSettings() },
-                LinearLayout.LayoutParams(dp(40), dp(44)))
+            left.addView(taskbarButton("☀", 19f) { openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS) },
+                LinearLayout.LayoutParams(dp(42), dp(44)))
             taskbar.addView(left, FrameLayout.LayoutParams(-2, -1, Gravity.START or Gravity.CENTER_VERTICAL))
     
             val center = LinearLayout(this).apply {
@@ -402,10 +393,19 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(6), 0, dp(12), 0)
             }
-            right.addView(taskbarButton("◖  ◉  ▣", 15f) { toggleQuickSettings() },
-                LinearLayout.LayoutParams(dp(78), dp(44)))
-            right.addView(label("☁", 23f, Color.LTGRAY, false, Gravity.CENTER),
-                LinearLayout.LayoutParams(dp(38), dp(44)))
+            right.addView(taskbarButton("⌃  ◖  ◉", 15f) { toggleQuickSettings() },
+                LinearLayout.LayoutParams(dp(76), dp(44)))
+            right.addView(label("☁", 19f, Color.DKGRAY, false, Gravity.CENTER),
+                LinearLayout.LayoutParams(dp(30), dp(44)))
+            val timeBox = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+            }
+            taskbarClock = label("", 12f, Color.rgb(32, 37, 44), false, Gravity.CENTER)
+            dateView = label("", 9f, Color.rgb(65, 72, 82), false, Gravity.CENTER)
+            timeBox.addView(taskbarClock)
+            timeBox.addView(dateView)
+            right.addView(timeBox, LinearLayout.LayoutParams(dp(66), dp(48)))
             taskbar.addView(right, FrameLayout.LayoutParams(-2, -1, Gravity.END or Gravity.CENTER_VERTICAL))
     
             root.addView(taskbar, FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM))
@@ -1158,7 +1158,7 @@ class MainActivity : Activity() {
         currentScreen = "about"
         val (page, body) = makePage("About HyperDroid", "Windows-inspired desktop experience for Android")
         body.addView(label("HyperDroid", 28f, textColor, true))
-        body.addView(label("Version 0.2.0", 14f, muted))
+        body.addView(label("Version 0.4.1", 14f, muted))
         addGap(body, 20)
         body.addView(label("What this app does", 16f, textColor, true))
         body.addView(label("• Provides a desktop-style home screen, Start menu, taskbar, app list, search, settings shortcuts and a Windows-inspired lock preview.\n• Can be used as a regular app or selected as the Android Home launcher.\n• Uses Android to open installed applications and protected files.",
