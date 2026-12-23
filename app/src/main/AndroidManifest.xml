@@ -9,6 +9,8 @@
     <application
         android:allowBackup="true"
         android:label="HyperDroid"
+        android:icon="@drawable/hyperdroid_icon"
+        android:roundIcon="@drawable/hyperdroid_icon"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
