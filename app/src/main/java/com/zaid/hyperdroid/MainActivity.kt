@@ -1285,7 +1285,7 @@ class MainActivity : Activity() {
             val cx = width / 2f
             val cy = height / 2f
             val radius = dp(13).toFloat()
-            val dotRadius = dp(1.8f)
+            val dotRadius = dp(2).toFloat()
             val phase = (android.os.SystemClock.uptimeMillis() / 90L) % 8L
             for (i in 0 until 8) {
                 val angle = Math.PI * 2.0 * i / 8.0 - Math.PI / 2.0
