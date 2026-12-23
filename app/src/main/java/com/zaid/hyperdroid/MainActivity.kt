@@ -333,9 +333,11 @@ class MainActivity : Activity() {
                 marginEnd = dp(10)
             })
     
+            // Windows 11 dark acrylic-style taskbar: translucent graphite surface,
+            // centered launch controls, and a separate system tray.
             val taskbar = FrameLayout(this).apply {
-                background = rounded(Color.argb(238, 244, 247, 251), 0)
-                elevation = dp(14).toFloat()
+                background = rounded(Color.argb(232, 28, 31, 36), 0, Color.argb(28, 255, 255, 255))
+                elevation = dp(18).toFloat()
             }
             val left = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -350,29 +352,33 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            center.addView(taskbarButton("⚙", 24f) { showSettings() },
-                LinearLayout.LayoutParams(dp(48), dp(48)))
-            center.addView(taskbarButton("📁", 25f) { showExplorer() },
-                LinearLayout.LayoutParams(dp(48), dp(48)))
-            val search = TextView(this).apply {
-                text = "بحث     ⌕"
-                textSize = 14f
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                background = rounded(Color.rgb(55, 58, 65), 24, Color.argb(45, 255, 255, 255))
-                isClickable = true
-                setOnClickListener { showSearch() }
-            }
-            center.addView(search, LinearLayout.LayoutParams(dp(150), dp(42)).apply {
-                leftMargin = dp(5); rightMargin = dp(5)
-            })
             center.addView(WindowsLogoView(this).apply {
                 isClickable = true
                 isFocusable = true
+                contentDescription = "Start"
                 setOnClickListener { toggleStartMenu() }
             }, LinearLayout.LayoutParams(dp(42), dp(42)))
-            center.addView(taskbarButton("▦", 22f) { showApps() },
-                LinearLayout.LayoutParams(dp(46), dp(48)))
+            val search = TextView(this).apply {
+                text = "⌕  Search"
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                background = rounded(Color.rgb(55, 58, 65), 8, Color.argb(45, 255, 255, 255))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { showSearch() }
+            }
+            center.addView(search, LinearLayout.LayoutParams(dp(132), dp(38)).apply {
+                leftMargin = dp(4); rightMargin = dp(4)
+            })
+            center.addView(taskbarButton("▣", 21f) { showApps() },
+                LinearLayout.LayoutParams(dp(44), dp(46)))
+            center.addView(taskbarButton("📁", 23f) { showExplorer() },
+                LinearLayout.LayoutParams(dp(44), dp(46)))
+            center.addView(taskbarButton("🌐", 21f) { openBrowser() },
+                LinearLayout.LayoutParams(dp(44), dp(46)))
+            center.addView(taskbarButton("⚙", 22f) { showSettings() },
+                LinearLayout.LayoutParams(dp(44), dp(46)))
             taskbar.addView(center, FrameLayout.LayoutParams(-2, -1, Gravity.CENTER))
     
             val right = LinearLayout(this).apply {
@@ -388,8 +394,8 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
             }
-            taskbarClock = label("", 12f, Color.rgb(32, 37, 44), false, Gravity.CENTER)
-            dateView = label("", 9f, Color.rgb(65, 72, 82), false, Gravity.CENTER)
+            taskbarClock = label("", 12f, Color.WHITE, false, Gravity.CENTER)
+            dateView = label("", 9f, Color.rgb(205, 210, 218), false, Gravity.CENTER)
             timeBox.addView(taskbarClock)
             timeBox.addView(dateView)
             right.addView(timeBox, LinearLayout.LayoutParams(dp(66), dp(48)))
@@ -442,7 +448,7 @@ class MainActivity : Activity() {
                 elevation = dp(28).toFloat()
             }
             val search = EditText(this).apply {
-                hint = "اكتب هنا للبحث"
+                hint = "Search for apps, settings, and documents"
                 textSize = 14f
                 isSingleLine = true
                 setTextColor(Color.WHITE)
@@ -461,8 +467,11 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            section.addView(label("المثبتة", 16f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(30), 1f))
-            section.addView(label("الكل  ›", 12f, Color.LTGRAY), LinearLayout.LayoutParams(-2, dp(30)))
+            section.addView(label("Pinned", 16f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(30), 1f))
+            val allApps = label("All apps  ›", 12f, Color.LTGRAY, true, Gravity.CENTER)
+            allApps.isClickable = true
+            allApps.setOnClickListener { showApps() }
+            section.addView(allApps, LinearLayout.LayoutParams(-2, dp(30)))
             panelView.addView(section)
             val grid = android.widget.GridLayout(this).apply { columnCount = 4; rowCount = 2 }
             addStartTile(grid, "📁", "الملفات") { showExplorer() }
@@ -482,7 +491,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(4), dp(7), dp(4), 0)
             }
-            footer.addView(label("This PC   ●", 12f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(34), 1f))
+            footer.addView(label("●  HyperDroid User", 12f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(34), 1f))
             footer.addView(taskbarButton("⏻", 22f) { showPowerMenu() }, LinearLayout.LayoutParams(dp(42), dp(38)))
             panelView.addView(footer)
             val w = minOf(dp(440), resources.displayMetrics.widthPixels - dp(24))
