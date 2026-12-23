@@ -636,7 +636,7 @@ class MainActivity : Activity() {
             if (app != null) launchApp(app) else openBrowserUrl("https://www.google.com")
         }
     
-        private fun createDesktopWindow(title: String, content: View, icon: String = "▣"): FrameLayout? {
+        private fun createDesktopWindow(title: String, content: View, icon: String = "▣"): LinearLayout? {
             val layer = windowLayer ?: return null
             val width = minOf(dp(620), resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(280))
             val height = minOf(dp(570), resources.displayMetrics.heightPixels - dp(100)).coerceAtLeast(dp(260))
