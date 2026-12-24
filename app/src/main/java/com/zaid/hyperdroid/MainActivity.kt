@@ -356,7 +356,7 @@ class MainActivity : Activity() {
         })
 
         val taskbar = FrameLayout(this).apply {
-            background = rounded(Color.argb(232, 242, 244, 248), 0, Color.argb(105, 255, 255, 255))
+            background = rounded(Color.argb(238, 246, 247, 250), 0, Color.argb(125, 255, 255, 255))
             elevation = dp(22).toFloat()
         }
         val center = LinearLayout(this).apply {
@@ -377,7 +377,7 @@ class MainActivity : Activity() {
             setOnClickListener { toggleStartMenu() }
         }, LinearLayout.LayoutParams(dp(42), dp(44)))
         val search = TextView(this).apply {
-            text = "⌕   Search"
+            text = "⌕  Search"
             textSize = 13f
             setTextColor(Color.rgb(48, 55, 67))
             gravity = Gravity.CENTER
@@ -386,7 +386,7 @@ class MainActivity : Activity() {
             isFocusable = true
             setOnClickListener { showSearch() }
         }
-        center.addView(search, LinearLayout.LayoutParams(dp(128), dp(36)).apply {
+        center.addView(search, LinearLayout.LayoutParams(dp(108), dp(34)).apply {
             leftMargin = dp(4); rightMargin = dp(5)
         })
         center.addView(dockButton("▣", 21f) { showApps() }, LinearLayout.LayoutParams(dp(42), dp(44)))
@@ -414,7 +414,7 @@ class MainActivity : Activity() {
         right.addView(timeBox, LinearLayout.LayoutParams(dp(66), dp(48)))
         taskbar.addView(right, FrameLayout.LayoutParams(-2, -1, Gravity.END or Gravity.CENTER_VERTICAL))
 
-        root.addView(taskbar, FrameLayout.LayoutParams(minOf(dp(720), resources.displayMetrics.widthPixels - dp(24)), dp(58), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(10) })
+        root.addView(taskbar, FrameLayout.LayoutParams(-1, dp(54), Gravity.BOTTOM))
         windowLayer = FrameLayout(this)
         root.addView(windowLayer, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
@@ -496,8 +496,8 @@ class MainActivity : Activity() {
         panelView.addView(pinnedHeader)
 
         val grid = android.widget.GridLayout(this).apply {
-            columnCount = 6
-            rowCount = 2
+            columnCount = 4
+            rowCount = 3
             useDefaultMargins = false
         }
         addStartTile(grid, "▤", "Edge") { openBrowser() }
@@ -512,7 +512,7 @@ class MainActivity : Activity() {
         addStartTile(grid, "🖼️", "الصور") { openWindowFilePicker("image/*") }
         addStartTile(grid, "⬇️", "التنزيلات") { openWindowFilePicker("*/*") }
         addStartTile(grid, "🎵", "الموسيقى") { openWindowFilePicker("audio/*") }
-        panelView.addView(grid, LinearLayout.LayoutParams(-1, dp(184)))
+        panelView.addView(grid, LinearLayout.LayoutParams(-1, dp(270)))
 
         addGap(panelView, 10)
         val divider = View(this).apply { setBackgroundColor(Color.rgb(226, 229, 235)) }
@@ -551,9 +551,9 @@ class MainActivity : Activity() {
         panelView.addView(footer)
 
         val width = minOf(dp(620), resources.displayMetrics.widthPixels - dp(28))
-        val height = minOf(dp(650), resources.displayMetrics.heightPixels - dp(96))
+        val height = minOf(dp(650), resources.displayMetrics.heightPixels - dp(76))
         root.addView(panelView, FrameLayout.LayoutParams(width, height,
-            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(68) })
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(60) })
         panelView.alpha = 0f
         panelView.translationY = dp(16).toFloat()
         panelView.animate().alpha(1f).translationY(0f).setDuration(190L)
@@ -613,14 +613,14 @@ class MainActivity : Activity() {
         header.addView(settings, LinearLayout.LayoutParams(dp(36), dp(32)))
         panel.addView(header)
 
-        val grid = android.widget.GridLayout(this).apply { columnCount = 3 }
+        val grid = android.widget.GridLayout(this).apply { columnCount = 2 }
         addQuickTile(grid, "ᛒ", "Bluetooth") { openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
         addQuickTile(grid, "⇅", "Wi-Fi") { openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
         addQuickTile(grid, "♧", "Accessibility") { openSystemSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
         addQuickTile(grid, "☾", "Night light") { openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS) }
         addQuickTile(grid, "⌁", "Focus") { openSystemSettings(Settings.ACTION_SETTINGS) }
         addQuickTile(grid, "▣", "Battery saver") { openSystemSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS) }
-        panel.addView(grid, LinearLayout.LayoutParams(-1, dp(172)))
+        panel.addView(grid, LinearLayout.LayoutParams(-1, dp(190)))
         addGap(panel, 8)
 
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -653,11 +653,11 @@ class MainActivity : Activity() {
         footer.addView(label(batteryPercentage().toString() + "%", 12f, ink, true))
         panel.addView(footer)
 
-        val width = minOf(dp(390), resources.displayMetrics.widthPixels - dp(20))
-        root.addView(panel, FrameLayout.LayoutParams(width, dp(300),
+        val width = minOf(dp(360), resources.displayMetrics.widthPixels - dp(16))
+        root.addView(panel, FrameLayout.LayoutParams(width, dp(310),
             Gravity.BOTTOM or Gravity.END).apply {
             marginEnd = dp(8)
-            bottomMargin = dp(68)
+            bottomMargin = dp(62)
         })
         panel.alpha = 0f
         panel.translationY = dp(12).toFloat()
@@ -731,7 +731,7 @@ class MainActivity : Activity() {
             val height = minOf(dp(570), resources.displayMetrics.heightPixels - dp(100)).coerceAtLeast(dp(260))
             val shell = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = rounded(Color.rgb(29, 32, 36), 13, Color.argb(70, 255, 255, 255))
+                background = rounded(Color.rgb(249, 250, 252), 13, Color.rgb(214, 219, 227))
                 elevation = dp(24).toFloat()
                 clipToOutline = true
             }
@@ -739,10 +739,10 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(10), dp(4), dp(8), dp(4))
-                background = rounded(Color.rgb(35, 38, 43), 12)
+                background = rounded(Color.rgb(245, 246, 249), 12)
             }
             header.addView(label(icon, 17f, Color.WHITE, false, Gravity.CENTER), LinearLayout.LayoutParams(dp(30), dp(34)))
-            val titleView = label(title, 13f, Color.WHITE, false, Gravity.START)
+            val titleView = label(title, 13f, Color.rgb(45, 50, 59), false, Gravity.START)
             header.addView(titleView, LinearLayout.LayoutParams(0, dp(34), 1f))
             val minimize = taskbarButton("—", 18f) { shell.visibility = View.GONE }
             val maximize = taskbarButton("□", 17f) {
@@ -761,7 +761,7 @@ class MainActivity : Activity() {
             header.addView(maximize, LinearLayout.LayoutParams(dp(36), dp(34)))
             header.addView(close, LinearLayout.LayoutParams(dp(36), dp(34)))
             shell.addView(header, LinearLayout.LayoutParams(-1, dp(42)))
-            val body = FrameLayout(this).apply { setPadding(dp(12), dp(10), dp(12), dp(12)) }
+            val body = FrameLayout(this).apply { setPadding(0, 0, 0, 0) }
             body.addView(content, FrameLayout.LayoutParams(-1, -1))
             shell.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
             var downX = 0f
@@ -1067,12 +1067,12 @@ class MainActivity : Activity() {
         private fun showSettingsWindow() {
             val outer = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setBackgroundColor(Color.rgb(29, 32, 36))
+                setBackgroundColor(Color.rgb(247, 248, 250))
             }
             val side = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(6), dp(8), dp(6), dp(8))
-                background = rounded(Color.rgb(35, 38, 43), 8)
+                background = rounded(Color.rgb(242, 244, 247), 8)
             }
             val content = ScrollView(this)
             val details = windowContent()
@@ -1083,18 +1083,18 @@ class MainActivity : Activity() {
                 "الخصوصية والأمان" to "🛡", "تحديث الكمبيوتر" to "↻"
             )
             categories.forEachIndexed { index, pair ->
-                val tile = label(pair.second + "  " + pair.first, 11f, Color.WHITE, false, Gravity.CENTER_VERTICAL)
+                val tile = label(pair.second + "  " + pair.first, 11f, Color.rgb(43, 49, 59), false, Gravity.CENTER_VERTICAL)
                 tile.setPadding(dp(6), dp(4), dp(6), dp(4))
-                tile.background = rounded(if (index == 0) Color.rgb(55, 60, 68) else Color.TRANSPARENT, 7)
+                tile.background = rounded(if (index == 0) Color.rgb(226, 235, 247) else Color.TRANSPARENT, 7)
                 tile.setOnClickListener {
                     details.removeAllViews()
-                    details.addView(label(pair.first, 23f, Color.WHITE, true))
+                    details.addView(label(pair.first, 23f, Color.rgb(38, 44, 54), true))
                     addGap(details, 16)
                     when (index) {
                         0 -> {
                             details.addView(label("معلومات الجهاز", 16f, Color.WHITE, true))
                             details.addView(label("HyperDroid  •  Android " + Build.VERSION.RELEASE + "\n" +
-                                Build.MANUFACTURER + " " + Build.MODEL, 13f, Color.LTGRAY))
+                                Build.MANUFACTURER + " " + Build.MODEL, 13f, Color.rgb(90, 98, 110)))
                             listOf("العرض", "الصوت", "وحدة التخزين", "المشغل الافتراضي", "تعدد المهام").forEach { t ->
                                 addGap(details, 8)
                                 details.addView(actionTile(t, "إعدادات " + t, "▣") {
