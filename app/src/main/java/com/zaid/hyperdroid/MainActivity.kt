@@ -282,44 +282,58 @@ class MainActivity : Activity() {
     private fun showSignInScreen() {
         currentScreen = "signin"
         showImmersive(true)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
         val root = FrameLayout(this)
-        root.addView(WallpaperView(this))
-        root.addView(View(this).apply { setBackgroundColor(Color.argb(88, 0, 10, 28)) },
-            FrameLayout.LayoutParams(-1, -1))
-        val card = LinearLayout(this).apply {
+        root.addView(WallpaperView(this), FrameLayout.LayoutParams(-1,-1))
+        root.addView(View(this).apply { setBackgroundColor(Color.argb(70,0,8,24)) }, FrameLayout.LayoutParams(-1,-1))
+
+        val center = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(28), dp(28), dp(28), dp(28))
-            background = rounded(Color.argb(205, 16, 33, 58), 26, Color.argb(80, 220, 240, 255))
+            setPadding(dp(24),dp(20),dp(24),dp(20))
         }
-        val avatar = label("●", 46f, Color.rgb(170, 205, 240), true, Gravity.CENTER)
-        avatar.background = rounded(Color.rgb(62, 91, 130), 60)
-        card.addView(avatar, LinearLayout.LayoutParams(dp(92), dp(92)).apply {
-            gravity = Gravity.CENTER
+        val avatar = label("●",44f,Color.WHITE,true,Gravity.CENTER).apply {
+            background = rounded(Color.argb(145,80,100,125),60,Color.argb(150,255,255,255))
+        }
+        center.addView(avatar,LinearLayout.LayoutParams(dp(92),dp(92)).apply {
+            gravity=Gravity.CENTER; bottomMargin=dp(14)
         })
-        card.addView(label("HyperDroid User", 23f, textColor, true, Gravity.CENTER),
-            LinearLayout.LayoutParams(-1, dp(48)))
-        card.addView(label("Welcome back", 14f, muted, false, Gravity.CENTER))
-        val signIn = label("Sign in", 16f, Color.WHITE, true, Gravity.CENTER)
-        signIn.background = gradientBackground(Color.rgb(0, 135, 235), Color.rgb(0, 92, 180), 9)
-        card.addView(signIn, LinearLayout.LayoutParams(dp(190), dp(48)).apply {
-            gravity = Gravity.CENTER
-            topMargin = dp(24)
+        center.addView(label("HyperDroid User",22f,Color.WHITE,true,Gravity.CENTER),
+            LinearLayout.LayoutParams(-1,dp(38)))
+        val password = EditText(this).apply {
+            hint="Password"
+            textSize=14f
+            inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.argb(210,255,255,255))
+            gravity=Gravity.CENTER_VERTICAL
+            setPadding(dp(14),0,dp(14),0)
+            background=rounded(Color.argb(105,20,32,50),5,Color.argb(210,255,255,255))
+            isSingleLine=true
+            setOnEditorActionListener { _,_,_ -> showDesktop(); true }
+        }
+        center.addView(password,LinearLayout.LayoutParams(dp(260),dp(42)).apply {
+            gravity=Gravity.CENTER; topMargin=dp(14)
         })
-        signIn.setOnClickListener { showDesktop() }
-        card.addView(label("This is a HyperDroid welcome screen.\nAndroid device security stays in control.",
-            11f, muted, false, Gravity.CENTER), LinearLayout.LayoutParams(-1, dp(54)).apply {
-            topMargin = dp(16)
+        val signIn=label("Sign in  →",14f,Color.WHITE,true,Gravity.CENTER).apply {
+            background=rounded(Color.rgb(0,103,192),5)
+            isClickable=true
+            setOnClickListener { showDesktop() }
+        }
+        center.addView(signIn,LinearLayout.LayoutParams(dp(120),dp(38)).apply {
+            gravity=Gravity.CENTER; topMargin=dp(10)
         })
-        val wrapper = FrameLayout(this)
-        wrapper.addView(card, FrameLayout.LayoutParams(dp(340), -2, Gravity.CENTER))
-        val back = label("‹  Lock screen", 14f, textColor, false, Gravity.CENTER)
-        back.setOnClickListener { showLockScreen() }
-        wrapper.addView(back, FrameLayout.LayoutParams(dp(150), dp(48), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-            bottomMargin = dp(26)
+        root.addView(center,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
+        val back=label("‹",28f,Color.WHITE,false,Gravity.CENTER).apply {
+            isClickable=true; setOnClickListener { showLockScreen() }
+        }
+        root.addView(back,FrameLayout.LayoutParams(dp(52),dp(52),Gravity.BOTTOM or Gravity.START).apply {
+            bottomMargin=dp(18); marginStart=dp(18)
         })
-        root.addView(wrapper, FrameLayout.LayoutParams(-1, -1))
-        root.setOnClickListener { }
+        root.addView(label("Network     Accessibility     Power",11f,Color.WHITE,false,Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            setPadding(0,0,dp(20),0)
+        },FrameLayout.LayoutParams(-1,dp(48),Gravity.BOTTOM))
         setContentView(root)
     }
 
@@ -1064,74 +1078,91 @@ class MainActivity : Activity() {
             createDesktopWindow("النظام", body, "⚙")
         }
     
-        private fun showSettingsWindow() {
-            val outer = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setBackgroundColor(Color.rgb(247, 248, 250))
-            }
-            val side = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(6), dp(8), dp(6), dp(8))
-                background = rounded(Color.rgb(242, 244, 247), 8)
-            }
-            val content = ScrollView(this)
-            val details = windowContent()
-            content.addView(details)
-            val categories = listOf(
-                "النظام" to "🖥️", "بلوتوث والأجهزة" to "ᛒ", "تخصيص" to "🎨",
-                "التطبيقات" to "▦", "الحسابات" to "👤", "الوقت واللغة" to "◷",
-                "الخصوصية والأمان" to "🛡", "تحديث الكمبيوتر" to "↻"
-            )
-            categories.forEachIndexed { index, pair ->
-                val tile = label(pair.second + "  " + pair.first, 11f, Color.rgb(43, 49, 59), false, Gravity.CENTER_VERTICAL)
-                tile.setPadding(dp(6), dp(4), dp(6), dp(4))
-                tile.background = rounded(if (index == 0) Color.rgb(226, 235, 247) else Color.TRANSPARENT, 7)
-                tile.setOnClickListener {
-                    details.removeAllViews()
-                    details.addView(label(pair.first, 23f, Color.rgb(38, 44, 54), true))
-                    addGap(details, 16)
-                    when (index) {
-                        0 -> {
-                            details.addView(label("معلومات الجهاز", 16f, Color.WHITE, true))
-                            details.addView(label("HyperDroid  •  Android " + Build.VERSION.RELEASE + "\n" +
-                                Build.MANUFACTURER + " " + Build.MODEL, 13f, Color.rgb(90, 98, 110)))
-                            listOf("العرض", "الصوت", "وحدة التخزين", "المشغل الافتراضي", "تعدد المهام").forEach { t ->
-                                addGap(details, 8)
-                                details.addView(actionTile(t, "إعدادات " + t, "▣") {
-                                    when (t) {
-                                        "العرض" -> openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
-                                        "الصوت" -> openSystemSettings(Settings.ACTION_SOUND_SETTINGS)
-                                        "وحدة التخزين" -> openSystemSettings(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
-                                        "المشغل الافتراضي" -> showModeSettingsWindow()
-                                        else -> Toast.makeText(this, "النوافذ المتعددة مفعلة داخل HyperDroid", Toast.LENGTH_SHORT).show()
-                                    }
-                                })
-                            }
-                        }
-                        1 -> details.addView(actionTile("Bluetooth", "إدارة الأجهزة اللاسلكية", "ᛒ") { openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) })
-                        2 -> {
-                            details.addView(actionTile("الخلفية الزرقاء", "خلفية سطح المكتب", "🌊") {
-                                prefs.edit().putString("wallpaper", "blue").apply(); showDesktop()
-                            })
-                            details.addView(actionTile("المظهر الليلي", "تغيير درجات الخلفية", "🌙") {
-                                prefs.edit().putString("wallpaper", "midnight").apply(); showDesktop()
-                            })
-                        }
-                        3 -> details.addView(actionTile("التطبيقات المثبتة", "عرض التطبيقات على الجهاز", "▦") { showApps() })
-                        4 -> details.addView(actionTile("حساب الجهاز", "إعدادات حساب Android", "👤") { openSystemSettings(Settings.ACTION_SYNC_SETTINGS) })
-                        5 -> details.addView(actionTile("التاريخ والوقت", "المنطقة الزمنية والساعة", "◷") { openSystemSettings(Settings.ACTION_DATE_SETTINGS) })
-                        6 -> details.addView(actionTile("الخصوصية", "إدارة أذونات التطبيقات", "🛡") { openSystemSettings(Settings.ACTION_PRIVACY_SETTINGS) })
-                        7 -> details.addView(actionTile("تحديثات Android", "فتح تحديث النظام", "↻") { openSystemSettings(Settings.ACTION_SETTINGS) })
-                    }
-                }
-                side.addView(tile, LinearLayout.LayoutParams(dp(136), dp(42)))
-            }
-            outer.addView(side, LinearLayout.LayoutParams(dp(150), -1))
-            outer.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
-            side.getChildAt(0).performClick()
-            createDesktopWindow("الإعدادات", outer, "⚙️")
+    private fun showSettingsWindow() {
+        val outer=LinearLayout(this).apply {
+            orientation=LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.rgb(247,248,250))
         }
-    
+        val sideScroll=ScrollView(this).apply { background=rounded(Color.rgb(242,244,247),0) }
+        val side=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(7),dp(10),dp(7),dp(10))
+        }
+        val content=ScrollView(this).apply { setBackgroundColor(Color.rgb(247,248,250)) }
+        val details=windowContent().apply { setPadding(dp(18),dp(16),dp(18),dp(16)) }
+        content.addView(details)
+        val profile=LinearLayout(this).apply {
+            orientation=LinearLayout.HORIZONTAL
+            gravity=Gravity.CENTER_VERTICAL
+            setPadding(dp(6),dp(7),dp(4),dp(10))
+        }
+        profile.addView(label("●",22f,Color.rgb(0,103,192),true,Gravity.CENTER),LinearLayout.LayoutParams(dp(34),dp(36)))
+        val profileText=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+        profileText.addView(label("HyperDroid User",10f,Color.rgb(38,43,52),true))
+        profileText.addView(label("Local account",9f,Color.rgb(105,112,123)))
+        profile.addView(profileText)
+        side.addView(profile)
+
+        val categories=listOf(
+            "System" to "▣","Bluetooth & devices" to "ᛒ","Network & internet" to "⇅",
+            "Personalization" to "🎨","Apps" to "▦","Accounts" to "●",
+            "Time & language" to "◷","Accessibility" to "♧",
+            "Privacy & security" to "▤","Windows Update" to "↻"
+        )
+        val categoryViews=mutableListOf<TextView>()
+        categories.forEachIndexed { index,pair ->
+            val tile=label(pair.second+"  "+pair.first,10f,Color.rgb(43,49,59),false,Gravity.CENTER_VERTICAL)
+            tile.setPadding(dp(7),dp(4),dp(3),dp(4))
+            tile.background=rounded(if(index==0) Color.rgb(226,235,247) else Color.TRANSPARENT,6)
+            tile.setOnClickListener {
+                categoryViews.forEachIndexed { i,v ->
+                    v.background=rounded(if(i==index) Color.rgb(226,235,247) else Color.TRANSPARENT,6)
+                }
+                details.removeAllViews()
+                details.addView(label(pair.first,24f,Color.rgb(31,37,46),true))
+                addGap(details,14)
+                when(index) {
+                    0 -> {
+                        details.addView(label("Device specifications",15f,Color.rgb(38,44,54),true))
+                        details.addView(label("HyperDroid  •  Android "+Build.VERSION.RELEASE+"\n"+Build.MANUFACTURER+" "+Build.MODEL,12f,Color.rgb(90,98,110)))
+                        listOf("Display","Sound","Storage","Default launcher","Multitasking").forEach { item ->
+                            addGap(details,8)
+                            details.addView(actionTile(item,"Manage "+item.lowercase(),"▣") {
+                                when(item) {
+                                    "Display" -> openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS)
+                                    "Sound" -> openSystemSettings(Settings.ACTION_SOUND_SETTINGS)
+                                    "Storage" -> openSystemSettings(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+                                    "Default launcher" -> showModeSettingsWindow()
+                                    else -> Toast.makeText(this,"Multitasking is available in HyperDroid",Toast.LENGTH_SHORT).show()
+                                }
+                            })
+                        }
+                    }
+                    1 -> details.addView(actionTile("Bluetooth","Manage wireless devices","ᛒ") { openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) })
+                    2 -> details.addView(actionTile("Wi-Fi","Manage wireless networks","⇅") { openSystemSettings(Settings.ACTION_WIFI_SETTINGS) })
+                    3 -> {
+                        details.addView(actionTile("Windows 11 blue","Desktop background","🌊") { prefs.edit().putString("wallpaper","blue").apply(); showDesktop() })
+                        addGap(details,8)
+                        details.addView(actionTile("Midnight","Dark desktop background","🌙") { prefs.edit().putString("wallpaper","midnight").apply(); showDesktop() })
+                    }
+                    4 -> details.addView(actionTile("Installed apps","View apps on this device","▦") { showApps() })
+                    5 -> details.addView(actionTile("Device account","Android account settings","●") { openSystemSettings(Settings.ACTION_SYNC_SETTINGS) })
+                    6 -> details.addView(actionTile("Date & time","Regional settings","◷") { openSystemSettings(Settings.ACTION_DATE_SETTINGS) })
+                    7 -> details.addView(actionTile("Accessibility","Accessibility controls","♧") { openSystemSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) })
+                    8 -> details.addView(actionTile("Privacy","App permissions","▤") { openSystemSettings(Settings.ACTION_PRIVACY_SETTINGS) })
+                    9 -> details.addView(actionTile("Android updates","System update settings","↻") { openSystemSettings(Settings.ACTION_SETTINGS) })
+                }
+            }
+            categoryViews.add(tile)
+            side.addView(tile,LinearLayout.LayoutParams(-1,dp(38)))
+        }
+        sideScroll.addView(side)
+        outer.addView(sideScroll,LinearLayout.LayoutParams(dp(166),-1))
+        outer.addView(content,LinearLayout.LayoutParams(0,-1,1f))
+        side.getChildAt(1).performClick()
+        createDesktopWindow("Settings",outer,"⚙")
+    }
+
         private fun showSearch(initial: String = "") {
         val (page, body) = makePage("Search", "Find apps installed on this device")
         val field = EditText(this).apply {
