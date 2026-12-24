@@ -832,50 +832,153 @@ class MainActivity : Activity() {
         }
     
         private fun showExplorerWindow() {
-            val body = windowContent()
-            val address = EditText(this).apply {
-                setText("هذا الكمبيوتر  ›  الصفحة الرئيسية")
-                isSingleLine = true
-                setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY)
-                background = rounded(Color.rgb(45, 48, 54), 8)
-                setPadding(dp(12), 0, dp(12), 0)
-            }
-            body.addView(address, LinearLayout.LayoutParams(-1, dp(42)))
-            addGap(body, 8)
-            val tool = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            listOf("جديد", "فرز", "عرض", "خيارات").forEach { value ->
-                val t = label(value, 11f, Color.WHITE, false, Gravity.CENTER)
-                t.background = rounded(Color.rgb(43, 47, 54), 7)
-                tool.addView(t, LinearLayout.LayoutParams(0, dp(34), 1f).apply {
-                    setMargins(dp(2), 0, dp(2), 0)
-                })
-            }
-            body.addView(tool)
-            addGap(body, 10)
-            body.addView(label("المجلدات", 14f, Color.WHITE, true))
-            addGap(body, 6)
-            val rows = listOf(
-                Triple("المستندات", "📄", "text/*"),
-                Triple("التنزيلات", "⬇️", "*/*"),
-                Triple("الصور", "🖼️", "image/*"),
-                Triple("الموسيقى", "🎵", "audio/*"),
-                Triple("مقاطع الفيديو", "🎬", "video/*")
-            )
-            rows.forEach { (title, icon, mime) ->
-                body.addView(actionTile(title, "فتح من مساحة Android", icon) { openWindowFilePicker(mime) },
-                    LinearLayout.LayoutParams(-1, dp(58)))
-                addGap(body, 5)
-            }
-            addGap(body, 10)
-            body.addView(label("الأجهزة ومحركات الأقراص", 14f, Color.WHITE, true))
-            body.addView(actionTile("وحدة التخزين الداخلية", "تصفح الملفات بموافقة Android", "▰") {
-                openWindowFilePicker("*/*")
-            })
-            body.addView(label("تُعرض الملفات من خلال منتقي Android الآمن.", 11f, Color.LTGRAY))
-            createDesktopWindow("مستكشف الملفات", body, "📁")
+        val ink = Color.rgb(32, 39, 50)
+        val mutedInk = Color.rgb(105, 114, 128)
+        val line = Color.rgb(225, 229, 235)
+        val surface = Color.rgb(255, 255, 255)
+        val canvasColor = Color.rgb(247, 248, 250)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(canvasColor)
         }
-    
-        private fun showModeSettingsWindow() {
+        val navScroll = ScrollView(this).apply {
+            isFillViewport = true
+            background = rounded(Color.rgb(242, 244, 247), 0)
+        }
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(12), dp(8), dp(12))
+        }
+        nav.addView(label("Home", 14f, ink, true).apply { setPadding(dp(12), dp(12), dp(8), dp(12)) })
+        nav.addView(label("Gallery", 13f, mutedInk).apply { setPadding(dp(12), dp(10), dp(8), dp(10)) })
+        addGap(nav, 8)
+        nav.addView(label("Quick access", 11f, mutedInk, true).apply { setPadding(dp(12), dp(8), dp(8), dp(4)) })
+        val navItems = listOf(
+            "Desktop" to "folder", "Downloads" to "download", "Documents" to "document",
+            "Pictures" to "image", "Music" to "music", "Videos" to "video",
+            "This PC" to "pc"
+        )
+        navItems.forEach { (name, kind) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), dp(9), dp(6), dp(9))
+                background = rounded(if (name == "This PC") Color.rgb(224, 235, 249) else Color.TRANSPARENT, 8)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { openWindowFilePicker(mimeForExplorer(name)) }
+            }
+            row.addView(FluentIconView(this, kind, Color.rgb(42, 102, 170), Color.TRANSPARENT),
+                LinearLayout.LayoutParams(dp(25), dp(25)))
+            row.addView(label(name, 12f, ink, name == "This PC"),
+                LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
+            nav.addView(row)
+        }
+        navScroll.addView(nav)
+        root.addView(navScroll, LinearLayout.LayoutParams(dp(148), -1))
+
+        val main = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(canvasColor)
+        }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val back = label("‹", 27f, ink, false, Gravity.CENTER)
+        top.addView(back, LinearLayout.LayoutParams(dp(36), dp(38)))
+        val forward = label("›", 27f, mutedInk, false, Gravity.CENTER)
+        top.addView(forward, LinearLayout.LayoutParams(dp(36), dp(38)))
+        val address = label("⌂   Home   ›   This PC", 12f, ink, false, Gravity.CENTER_VERTICAL).apply {
+            setPadding(dp(14), 0, dp(10), 0)
+            background = rounded(surface, 9, line)
+        }
+        top.addView(address, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(8) })
+        main.addView(top)
+        addGap(main, 10)
+        val commands = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(surface, 9, line)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        listOf("New", "Sort", "View", "…").forEach { value ->
+            val b = label(value, 12f, ink, false, Gravity.CENTER)
+            commands.addView(b, LinearLayout.LayoutParams(0, dp(34), 1f))
+        }
+        main.addView(commands)
+        addGap(main, 16)
+        main.addView(label("Folders", 17f, ink, true))
+        addGap(main, 8)
+        val folders = android.widget.GridLayout(this).apply { columnCount = 2 }
+        val folderData = listOf(
+            Triple("Desktop", "folder", "*/*"),
+            Triple("Documents", "document", "application/*"),
+            Triple("Downloads", "download", "*/*"),
+            Triple("Pictures", "image", "image/*"),
+            Triple("Music", "music", "audio/*"),
+            Triple("Videos", "video", "video/*")
+        )
+        folderData.forEach { (name, kind, mime) ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), dp(9), dp(8), dp(9))
+                background = rounded(surface, 10, line)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { openWindowFilePicker(mime) }
+            }
+            tile.addView(FluentIconView(this, kind, Color.rgb(35, 112, 190), Color.TRANSPARENT),
+                LinearLayout.LayoutParams(dp(34), dp(34)))
+            val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            words.addView(label(name, 12f, ink, true))
+            words.addView(label("Open Android location", 9f, mutedInk))
+            tile.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
+            folders.addView(tile, android.widget.GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(62)
+                columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+                setMargins(dp(3), dp(3), dp(3), dp(3))
+            })
+        }
+        main.addView(folders)
+        addGap(main, 14)
+        main.addView(label("Devices and drives", 17f, ink, true))
+        addGap(main, 8)
+        val drive = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(surface, 10, line)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openWindowFilePicker("*/*") }
+        }
+        drive.addView(FluentIconView(this, "pc", Color.rgb(42, 102, 170), Color.TRANSPARENT),
+            LinearLayout.LayoutParams(dp(38), dp(38)))
+        val driveWords = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        driveWords.addView(label("Internal storage", 13f, ink, true))
+        driveWords.addView(label("Browse files using Android's secure picker", 10f, mutedInk))
+        drive.addView(driveWords, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(10) })
+        drive.addView(label("›", 22f, mutedInk))
+        main.addView(drive)
+        val scroll = ScrollView(this).apply { addView(main) }
+        root.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
+        createDesktopWindow("File Explorer", root, "📁")
+    }
+
+    private fun mimeForExplorer(name: String): String = when (name) {
+        "Pictures" -> "image/*"
+        "Music" -> "audio/*"
+        "Videos" -> "video/*"
+        "Documents" -> "application/*"
+        else -> "*/*"
+    }
+
+    private fun showModeSettingsWindow() {
             val body = windowContent()
             body.addView(actionTile("الوضع الأول: تطبيق عادي", "تشغيل HyperDroid كتطبيق Android", "▢") {
                 prefs.edit().putString("mode", "normal").apply()
@@ -1194,7 +1297,7 @@ class MainActivity : Activity() {
         currentScreen = "about"
         val (page, body) = makePage("About HyperDroid", "Windows-inspired desktop experience for Android")
         body.addView(label("HyperDroid", 28f, textColor, true))
-        body.addView(label("Version 0.4.3", 14f, muted))
+        body.addView(label("Version 0.5.1", 14f, muted))
         addGap(body, 20)
         body.addView(label("What this app does", 16f, textColor, true))
         body.addView(label("• Provides a desktop-style home screen, Start menu, taskbar, app list, search, settings shortcuts and a Windows-inspired lock preview.\n• Can be used as a regular app or selected as the Android Home launcher.\n• Uses Android to open installed applications and protected files.",
