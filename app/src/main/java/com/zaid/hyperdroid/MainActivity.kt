@@ -114,6 +114,15 @@ class MainActivity : Activity() {
         parent.addView(View(this), LinearLayout.LayoutParams(1, d(height)))
     }
 
+    private fun appIcon(glyph: String, tint: Int, size: Int = 42): View {
+        val frame = FrameLayout(this)
+        frame.background = rounded(Color.WHITE, 11, Color.rgb(226, 230, 237))
+        val mark = text(glyph, 23f, tint, true).apply { gravity = Gravity.CENTER }
+        frame.addView(mark, FrameLayout.LayoutParams(-1, -1))
+        frame.layoutParams = LinearLayout.LayoutParams(d(size), d(size))
+        return frame
+    }
+
     private fun showBoot() {
         screen = "boot"
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
@@ -234,68 +243,78 @@ class MainActivity : Activity() {
         frame.addView(BloomWallpaper(this), FrameLayout.LayoutParams(-1, -1))
 
         val shortcuts = vertical(8)
-        val shortcutItems = listOf(
-            Triple("File Explorer", "▣") { openExplorer() },
-            Triple("Recycle Bin", "▤") { showRecycleBin() },
-            Triple("Browser", "🌐") { openBrowser() },
-            Triple("Apps", "▦") { showApps() }
+        val desktopApps = listOf(
+            Triple("This PC", "▣", Color.rgb(0, 116, 190)),
+            Triple("Recycle Bin", "▤", Color.rgb(66, 145, 211)),
+            Triple("Microsoft Edge", "◉", Color.rgb(0, 150, 170)),
+            Triple("Settings", "⚙", Color.rgb(100, 112, 130))
         )
-        shortcutItems.forEach { item ->
-            val tile = vertical(3).apply {
+        desktopApps.forEach { item ->
+            val tile = vertical(4).apply {
                 gravity = Gravity.CENTER
                 isClickable = true
-                setOnClickListener { item.third() }
+                setOnClickListener {
+                    when (item.first) {
+                        "This PC" -> openExplorer()
+                        "Recycle Bin" -> showRecycleBin()
+                        "Microsoft Edge" -> openBrowser()
+                        else -> showSettings()
+                    }
+                }
             }
-            tile.addView(text(item.second, 31f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-            tile.addView(text(item.first, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
+            tile.addView(appIcon(item.second, item.third, 42), LinearLayout.LayoutParams(d(42), d(42)).apply { gravity = Gravity.CENTER })
+            tile.addView(text(item.first, 10f, Color.WHITE, true).apply {
+                gravity = Gravity.CENTER
+                setShadowLayer(3f, 1f, 1f, Color.BLACK)
+            })
             shortcuts.addView(tile, LinearLayout.LayoutParams(d(90), d(82)))
         }
         frame.addView(shortcuts, FrameLayout.LayoutParams(d(104), -2, Gravity.TOP or Gravity.START).apply {
-            topMargin = d(10); marginStart = d(8)
+            topMargin = d(14); marginStart = d(10)
         })
 
         val bar = FrameLayout(this).apply {
-            background = rounded(Color.argb(242, 246, 248, 252), 0, Color.argb(190, 255, 255, 255))
+            background = rounded(Color.argb(238, 245, 247, 251), 0, Color.argb(220, 255, 255, 255))
             elevation = d(24).toFloat()
         }
         val center = horizontal().apply { gravity = Gravity.CENTER }
         center.addView(WindowsMark(this).apply {
             isClickable = true
             setOnClickListener { toggleStart() }
-        }, LinearLayout.LayoutParams(d(42), d(46)))
-        center.addView(text("⌕  Search", 13f, Color.rgb(58, 65, 76)).apply {
-            background = rounded(Color.WHITE, 8, Color.rgb(220, 224, 232))
-            setPadding(d(10), 0, d(12), 0)
+        }, LinearLayout.LayoutParams(d(38), d(42)).apply { marginEnd = d(5) })
+        center.addView(text("⌕  Search", 13f, Color.rgb(62, 70, 82)).apply {
+            background = rounded(Color.WHITE, 9, Color.rgb(218, 224, 233))
+            setPadding(d(12), 0, d(14), 0)
             isClickable = true
             setOnClickListener { showSearch() }
-        }, LinearLayout.LayoutParams(d(112), d(34)).apply { leftMargin = d(5); rightMargin = d(5) })
-        val pinned = listOf("▦", "▣", "📁", "🌐", "⚙", "▤")
-        pinned.forEachIndexed { index, symbol ->
-            center.addView(text(symbol, 23f, Color.rgb(38, 48, 65)).apply {
-                gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(d(142), d(34)).apply { marginEnd = d(7) })
+        val pinned = listOf(
+            Triple("▦", Color.rgb(45, 105, 190), { showApps() }),
+            Triple("▣", Color.rgb(20, 132, 194), { openExplorer() }),
+            Triple("◉", Color.rgb(0, 150, 170), { openBrowser() }),
+            Triple("✉", Color.rgb(50, 125, 205), { showNotes() }),
+            Triple("⚙", Color.rgb(95, 107, 125), { showSettings() })
+        )
+        pinned.forEach { item ->
+            center.addView(appIcon(item.first, item.second, 34).apply {
                 isClickable = true
-                setOnClickListener {
-                    when (index) {
-                        0 -> showApps(); 1 -> openExplorer(); 2 -> openExplorer()
-                        3 -> openBrowser(); 4 -> showSettings(); else -> showNotes()
-                    }
-                }
-            }, LinearLayout.LayoutParams(d(42), d(44)))
+                setOnClickListener { item.third() }
+            }, LinearLayout.LayoutParams(d(38), d(40)).apply { marginStart = d(2); marginEnd = d(2) })
         }
         bar.addView(center, FrameLayout.LayoutParams(-2, -1, Gravity.CENTER))
-        val tray = horizontal().apply { gravity = Gravity.CENTER; setPadding(d(7), 0, d(10), 0) }
+        val tray = horizontal().apply { gravity = Gravity.CENTER; setPadding(d(8), 0, d(10), 0) }
         tray.addView(text("⌃  ◖  ◉", 14f, ink).apply {
             gravity = Gravity.CENTER
             isClickable = true
             setOnClickListener { toggleQuick() }
-        }, LinearLayout.LayoutParams(d(66), d(44)))
+        }, LinearLayout.LayoutParams(d(58), d(44)))
         val timeBox = vertical().apply { gravity = Gravity.CENTER }
         clock = text("", 12f, ink).apply { gravity = Gravity.CENTER }
         date = text("", 9f, muted).apply { gravity = Gravity.CENTER }
         timeBox.addView(clock); timeBox.addView(date)
-        tray.addView(timeBox, LinearLayout.LayoutParams(d(78), d(48)))
+        tray.addView(timeBox, LinearLayout.LayoutParams(d(74), d(46)))
         bar.addView(tray, FrameLayout.LayoutParams(-2, -1, Gravity.END))
-        frame.addView(bar, FrameLayout.LayoutParams(-1, d(56), Gravity.BOTTOM))
+        frame.addView(bar, FrameLayout.LayoutParams(-1, d(54), Gravity.BOTTOM))
         overlay = FrameLayout(this)
         frame.addView(overlay, FrameLayout.LayoutParams(-1, -1))
         setContentView(frame)
@@ -311,34 +330,40 @@ class MainActivity : Activity() {
         }
         quickPanel?.let { overlay?.removeView(it); quickPanel = null }
         val panel = vertical(22).apply {
-            background = rounded(glass, 22, Color.argb(180, 255, 255, 255))
-            elevation = d(30).toFloat()
+            background = rounded(Color.argb(249, 247, 249, 253), 20, Color.argb(210, 255, 255, 255))
+            elevation = d(32).toFloat()
         }
         val search = EditText(this).apply {
             hint = "Search for apps, settings, and documents"
             textSize = 14f
             isSingleLine = true
+            setTextColor(ink)
+            setHintTextColor(Color.rgb(126, 134, 146))
             setPadding(d(16), 0, d(16), 0)
-            background = rounded(Color.WHITE, 10, Color.rgb(224, 228, 235))
+            background = rounded(Color.WHITE, 9, Color.rgb(218, 224, 233))
+            compoundDrawablePadding = d(8)
         }
         panel.addView(search, LinearLayout.LayoutParams(-1, d(44)))
         val heading = horizontal().apply {
-            addView(text("Pinned", 16f, ink, true), LinearLayout.LayoutParams(0, d(42), 1f))
-            addView(text("All apps  ›", 12f, blue, true).apply {
-                gravity = Gravity.CENTER
-                isClickable = true
-                setOnClickListener { showApps(); toggleStart() }
-            })
+            addView(text("Pinned", 16f, ink, true), LinearLayout.LayoutParams(0, d(44), 1f))
+            addView(button("All apps  ›", { showApps(); toggleStart() }))
         }
         panel.addView(heading)
         val grid = GridLayout(this).apply { columnCount = 6; useDefaultMargins = false }
         val apps = listOf(
-            "Edge" to "🌐", "Mail" to "✉", "Photos" to "▧", "Settings" to "⚙",
-            "Explorer" to "📁", "Store" to "▣", "Calendar" to "▦", "Clock" to "◷",
-            "Notes" to "📝", "Terminal" to ">_", "Camera" to "◎", "Calculator" to "＋"
+            "Edge" to "◉", "Mail" to "✉", "Photos" to "▧", "Settings" to "⚙",
+            "Explorer" to "▣", "Store" to "▤", "Calendar" to "▦", "Clock" to "◷",
+            "Notepad" to "▤", "Terminal" to ">_", "Camera" to "◎", "Calculator" to "＋"
         )
-        apps.forEach { (name, glyph) ->
-            val cell = vertical(4).apply {
+        val colors = listOf(
+            Color.rgb(0, 143, 170), Color.rgb(45, 120, 205), Color.rgb(108, 92, 190),
+            Color.rgb(95, 107, 125), Color.rgb(20, 132, 194), Color.rgb(30, 145, 120),
+            Color.rgb(45, 105, 190), Color.rgb(80, 120, 170), Color.rgb(55, 115, 180),
+            Color.rgb(45, 55, 70), Color.rgb(0, 145, 160), Color.rgb(70, 120, 190)
+        )
+        apps.forEachIndexed { index, pair ->
+            val name = pair.first
+            val cell = vertical(5).apply {
                 gravity = Gravity.CENTER
                 isClickable = true
                 setOnClickListener {
@@ -346,46 +371,56 @@ class MainActivity : Activity() {
                         "Edge" -> openBrowser()
                         "Settings" -> showSettings()
                         "Explorer" -> openExplorer()
-                        "Notes" -> showNotes()
+                        "Notepad" -> showNotes()
+                        "Calendar", "Clock", "Calculator", "Camera" -> openAndroidApp(name)
                         else -> Toast.makeText(this@MainActivity, "$name", Toast.LENGTH_SHORT).show()
                     }
                     toggleStart()
                 }
             }
-            cell.addView(text(glyph, 25f, Color.rgb(42, 75, 125)).apply { gravity = Gravity.CENTER })
-            cell.addView(text(name, 11f, ink).apply { gravity = Gravity.CENTER })
+            cell.addView(appIcon(pair.second, colors[index], 42), LinearLayout.LayoutParams(d(42), d(42)).apply { gravity = Gravity.CENTER })
+            cell.addView(text(name, 10f, ink).apply { gravity = Gravity.CENTER })
             grid.addView(cell, GridLayout.LayoutParams().apply {
-                width = 0; height = d(78); columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                width = 0; height = d(82); columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
             })
         }
         panel.addView(grid)
-        gap(panel, 10)
+        gap(panel, 7)
         panel.addView(View(this).apply { setBackgroundColor(Color.rgb(226, 230, 237)) },
             LinearLayout.LayoutParams(-1, d(1)))
-        panel.addView(text("Recommended", 16f, ink, true).apply {
-            setPadding(0, d(10), 0, d(8))
-        })
-        val recent = horizontal()
-        recent.addView(text("📄", 24f, ink), LinearLayout.LayoutParams(d(42), d(42)))
-        val recentText = vertical()
-        recentText.addView(text("Welcome to HyperDroid", 12f, ink, true))
-        recentText.addView(text("Recently opened", 10f, muted))
-        recent.addView(recentText)
-        panel.addView(recent)
-        val footer = horizontal().apply {
-            setPadding(d(10), d(12), d(10), 0)
-            background = rounded(Color.rgb(239, 242, 247), 12)
+        val recHead = horizontal()
+        recHead.addView(text("Recommended", 16f, ink, true), LinearLayout.LayoutParams(0, d(42), 1f))
+        recHead.addView(text("More  ›", 11f, blue, true))
+        panel.addView(recHead)
+        val recommended = listOf("Welcome to HyperDroid" to "Getting started", "Last note" to "Recently edited")
+        recommended.forEachIndexed { i, pair ->
+            val row = horizontal().apply {
+                setPadding(d(7), d(4), d(7), d(4))
+                isClickable = true
+                setOnClickListener { if (i == 1) showNotes() else showSettings(); toggleStart() }
+            }
+            row.addView(appIcon(if (i == 0) "▣" else "▤", if (i == 0) blue else Color.rgb(65, 125, 185), 36),
+                LinearLayout.LayoutParams(d(36), d(36)).apply { marginEnd = d(10) })
+            val labels = vertical()
+            labels.addView(text(pair.first, 11f, ink, true))
+            labels.addView(text(pair.second, 10f, muted))
+            row.addView(labels)
+            panel.addView(row, LinearLayout.LayoutParams(-1, d(46)))
         }
-        footer.addView(text("●   HyperDroid User", 12f, ink, true), LinearLayout.LayoutParams(0, d(42), 1f))
-        footer.addView(text("⏻", 22f, ink).apply {
+        val footer = horizontal().apply {
+            setPadding(d(10), d(8), d(10), d(8))
+            background = rounded(Color.rgb(239, 242, 247), 10)
+        }
+        footer.addView(text("●   Local user", 12f, ink, true), LinearLayout.LayoutParams(0, d(40), 1f))
+        footer.addView(text("⏻", 21f, ink).apply {
             gravity = Gravity.CENTER
             isClickable = true
             setOnClickListener { showPowerMenu() }
-        }, LinearLayout.LayoutParams(d(48), d(42)))
+        }, LinearLayout.LayoutParams(d(42), d(40)))
         panel.addView(footer)
-        val maxWidth = minOf(resources.displayMetrics.widthPixels - d(28), d(610))
+        val maxWidth = minOf(resources.displayMetrics.widthPixels - d(30), d(650))
         val params = FrameLayout.LayoutParams(maxWidth, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-            bottomMargin = d(66)
+            bottomMargin = d(62)
         }
         overlay?.addView(panel, params)
         startPanel = panel
@@ -397,35 +432,50 @@ class MainActivity : Activity() {
         }
         startPanel?.let { overlay?.removeView(it); startPanel = null }
         val panel = vertical(18).apply {
-            background = rounded(glass, 22, Color.argb(190, 255, 255, 255))
-            elevation = d(30).toFloat()
+            background = rounded(Color.argb(249, 247, 249, 253), 20, Color.argb(210, 255, 255, 255))
+            elevation = d(32).toFloat()
         }
         val tiles = GridLayout(this).apply { columnCount = 2 }
-        val names = listOf("Wi-Fi" to "Connected", "Bluetooth" to "Off", "Airplane mode" to "Off", "Battery saver" to "Off")
-        names.forEach { (name, state) ->
-            val tile = vertical(12).apply {
-                background = rounded(Color.rgb(226, 235, 248), 13)
+        val controls = listOf(
+            Triple("Wi-Fi", "Manage connections", Settings.ACTION_WIFI_SETTINGS),
+            Triple("Bluetooth", "Connected devices", Settings.ACTION_BLUETOOTH_SETTINGS),
+            Triple("Airplane mode", "Network settings", Settings.ACTION_WIRELESS_SETTINGS),
+            Triple("Battery saver", "Battery settings", Settings.ACTION_BATTERY_SAVER_SETTINGS)
+        )
+        controls.forEach { item ->
+            val tile = vertical(10).apply {
+                background = rounded(Color.rgb(232, 239, 249), 12, Color.rgb(221, 230, 242))
                 isClickable = true
-                setOnClickListener {
-                    Toast.makeText(this@MainActivity, "$name is controlled by Android", Toast.LENGTH_SHORT).show()
-                }
+                setOnClickListener { openSettingsIntent(item.third) }
             }
-            tile.addView(text(name, 14f, ink, true))
-            tile.addView(text(state, 11f, muted))
+            tile.addView(text(item.first, 13f, ink, true))
+            tile.addView(text(item.second, 10f, muted))
             tiles.addView(tile, GridLayout.LayoutParams().apply {
                 width = (resources.displayMetrics.widthPixels - d(100)) / 2
-                height = d(76)
+                height = d(74)
                 setMargins(d(4), d(4), d(4), d(4))
             })
         }
         panel.addView(tiles)
         gap(panel, 12)
-        panel.addView(text("Brightness", 13f, ink, true))
-        val brightness = android.widget.SeekBar(this).apply { max = 100; progress = 70 }
+        panel.addView(text("Brightness", 12f, ink, true))
+        val brightness = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = 80
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, value: Int, fromUser: Boolean) {
+                    val params = window.attributes
+                    params.screenBrightness = (value.coerceAtLeast(10) / 100f)
+                    window.attributes = params
+                }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            })
+        }
         panel.addView(brightness)
-        panel.addView(button("Network settings", { openSettingsIntent(Settings.ACTION_WIFI_SETTINGS) }))
+        panel.addView(button("Open full Settings", { showSettings() }, true))
         overlay?.addView(panel, FrameLayout.LayoutParams(minOf(resources.displayMetrics.widthPixels - d(24), d(390)),
-            -2, Gravity.BOTTOM or Gravity.END).apply { bottomMargin = d(66); marginEnd = d(12) })
+            -2, Gravity.BOTTOM or Gravity.END).apply { bottomMargin = d(62); marginEnd = d(12) })
         quickPanel = panel
     }
 
@@ -433,18 +483,27 @@ class MainActivity : Activity() {
         startPanel?.let { overlay?.removeView(it); startPanel = null }
         quickPanel?.let { overlay?.removeView(it); quickPanel = null }
         val win = vertical().apply {
-            background = rounded(Color.WHITE, 14, Color.rgb(218, 222, 230))
-            elevation = d(35).toFloat()
+            background = rounded(Color.WHITE, 12, Color.rgb(213, 219, 228))
+            elevation = d(38).toFloat()
             clipToOutline = true
         }
         val titlebar = horizontal().apply {
             background = rounded(Color.rgb(247, 248, 251), 0)
-            setPadding(d(14), 0, d(8), 0)
+            setPadding(d(12), 0, d(6), 0)
         }
-        titlebar.addView(text("▣", 18f, blue), LinearLayout.LayoutParams(d(30), d(46)))
-        titlebar.addView(text(title, 13f, ink, true), LinearLayout.LayoutParams(0, d(46), 1f))
-        titlebar.addView(text("—", 16f, muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(d(38), d(46)))
-        titlebar.addView(text("□", 15f, muted).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(d(38), d(46)))
+        titlebar.addView(appIcon("▣", blue, 28), LinearLayout.LayoutParams(d(28), d(28)).apply { marginEnd = d(9) })
+        titlebar.addView(text(title, 12f, ink, true), LinearLayout.LayoutParams(0, d(46), 1f))
+        val minimize = text("—", 16f, muted).apply {
+            gravity = Gravity.CENTER
+            isClickable = true
+            setOnClickListener { win.visibility = View.GONE }
+        }
+        val maximize = text("□", 15f, muted).apply {
+            gravity = Gravity.CENTER
+            isClickable = true
+        }
+        titlebar.addView(minimize, LinearLayout.LayoutParams(d(38), d(46)))
+        titlebar.addView(maximize, LinearLayout.LayoutParams(d(38), d(46)))
         titlebar.addView(text("×", 19f, ink).apply {
             gravity = Gravity.CENTER
             isClickable = true
@@ -454,9 +513,58 @@ class MainActivity : Activity() {
         win.addView(View(this).apply { setBackgroundColor(Color.rgb(232, 235, 241)) },
             LinearLayout.LayoutParams(-1, d(1)))
         win.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
-        val w = minOf((resources.displayMetrics.widthPixels * widthRatio).toInt(), d(900))
-        val h = minOf((resources.displayMetrics.heightPixels * .78f).toInt(), d(760))
-        overlay?.addView(win, FrameLayout.LayoutParams(w, h, Gravity.CENTER))
+        val w = minOf((resources.displayMetrics.widthPixels * widthRatio).toInt(), d(980))
+        val h = minOf((resources.displayMetrics.heightPixels * .80f).toInt(), d(780))
+        val lp = FrameLayout.LayoutParams(w, h, Gravity.CENTER)
+        overlay?.addView(win, lp)
+        var maximized = false
+        maximize.setOnClickListener {
+            maximized = !maximized
+            val p = win.layoutParams as FrameLayout.LayoutParams
+            if (maximized) {
+                p.width = -1; p.height = -1; p.gravity = Gravity.TOP or Gravity.START
+                p.setMargins(d(5), d(5), d(5), d(58))
+                win.background = rounded(Color.WHITE, 8, Color.rgb(213, 219, 228))
+            } else {
+                p.width = w; p.height = h; p.gravity = Gravity.CENTER; p.setMargins(0, 0, 0, 0)
+                win.background = rounded(Color.WHITE, 12, Color.rgb(213, 219, 228))
+            }
+            win.layoutParams = p
+            maximize.text = if (maximized) "❐" else "□"
+        }
+        titlebar.setOnTouchListener(object : View.OnTouchListener {
+            var downX = 0f
+            var downY = 0f
+            var moved = false
+            override fun onTouch(v: View?, event: android.view.MotionEvent?): Boolean {
+                if (event == null || maximized) return false
+                when (event.action) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        downX = event.rawX; downY = event.rawY; moved = false; return true
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        val dx = (event.rawX - downX).toInt()
+                        val dy = (event.rawY - downY).toInt()
+                        if (kotlin.math.abs(dx) + kotlin.math.abs(dy) > d(4)) moved = true
+                        if (moved) {
+                            val p = win.layoutParams as FrameLayout.LayoutParams
+                            if (p.gravity == Gravity.CENTER) {
+                                p.gravity = Gravity.TOP or Gravity.START
+                                p.leftMargin = (resources.displayMetrics.widthPixels - p.width) / 2
+                                p.topMargin = (resources.displayMetrics.heightPixels - p.height) / 2
+                            }
+                            p.leftMargin = (p.leftMargin + dx).coerceIn(0, resources.displayMetrics.widthPixels - d(100))
+                            p.topMargin = (p.topMargin + dy).coerceIn(0, resources.displayMetrics.heightPixels - d(100))
+                            win.layoutParams = p
+                            downX = event.rawX; downY = event.rawY
+                        }
+                        return true
+                    }
+                    android.view.MotionEvent.ACTION_UP -> return moved
+                }
+                return false
+            }
+        })
     }
 
     private fun showApps() {
