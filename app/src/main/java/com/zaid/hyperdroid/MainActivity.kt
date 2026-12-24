@@ -671,40 +671,113 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(246, 247, 250), 0)
         }
         val content = vertical(18)
-        val title = text("System", 23f, ink, true)
-        content.addView(title)
-        content.addView(text("Manage your device and HyperDroid experience", 12f, muted))
-        val details = vertical(8)
-        fun setting(name: String, subtitle: String, action: () -> Unit) {
-            val card = vertical(10).apply {
-                background = rounded(Color.rgb(248, 249, 252), 12, Color.rgb(230, 233, 239))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(content)
+        }
+        val profile = horizontal().apply {
+            background = rounded(Color.WHITE, 12, Color.rgb(229, 233, 240))
+            setPadding(d(9), d(8), d(8), d(8))
+        }
+        profile.addView(appIcon("●", Color.rgb(65, 125, 190), 38),
+            LinearLayout.LayoutParams(d(38), d(38)).apply { marginEnd = d(9) })
+        val profileText = vertical()
+        profileText.addView(text("Local user", 12f, ink, true))
+        profileText.addView(text("HyperDroid profile", 10f, muted))
+        profile.addView(profileText)
+        content.addView(text("Settings", 25f, ink, true))
+        content.addView(text("Find a setting", 11f, muted))
+        val search = EditText(this).apply {
+            hint = "Search settings"
+            textSize = 13f
+            isSingleLine = true
+            setPadding(d(12), 0, d(12), 0)
+            background = rounded(Color.WHITE, 8, Color.rgb(220, 225, 233))
+        }
+        content.addView(search, LinearLayout.LayoutParams(-1, d(40)).apply { bottomMargin = d(12) })
+        content.addView(profile, LinearLayout.LayoutParams(-1, d(58)).apply { bottomMargin = d(18) })
+        val categories = listOf(
+            Triple("System", "Display, sound, notifications, power", "▣"),
+            Triple("Bluetooth & devices", "Mouse, keyboard, connected devices", "⌘"),
+            Triple("Network & internet", "Wi-Fi, airplane mode, data usage", "◉"),
+            Triple("Personalization", "Background, colors, themes", "▧"),
+            Triple("Apps", "Installed apps and defaults", "▦"),
+            Triple("Accounts", "Your accounts and sign-in options", "●"),
+            Triple("Time & language", "Date, time and language", "◷"),
+            Triple("Accessibility", "Text size and visual options", "◐"),
+            Triple("Privacy & security", "App permissions and security", "◆"),
+            Triple("Windows Update", "Updates and device information", "↻")
+        )
+        val detailRows = vertical(4)
+        categories.forEach { item ->
+            val card = horizontal().apply {
+                background = rounded(Color.WHITE, 10, Color.rgb(230, 234, 240))
+                setPadding(d(12), d(10), d(10), d(10))
                 isClickable = true
-                setOnClickListener { action() }
+                setOnClickListener {
+                    when (item.first) {
+                        "System" -> openSettingsIntent(Settings.ACTION_SETTINGS)
+                        "Bluetooth & devices" -> openSettingsIntent(Settings.ACTION_BLUETOOTH_SETTINGS)
+                        "Network & internet" -> openSettingsIntent(Settings.ACTION_WIFI_SETTINGS)
+                        "Personalization" -> showPersonalization()
+                        "Apps" -> openSettingsIntent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+                        "Accounts" -> openSettingsIntent(Settings.ACTION_SYNC_SETTINGS)
+                        "Time & language" -> openSettingsIntent(Settings.ACTION_DATE_SETTINGS)
+                        "Accessibility" -> openSettingsIntent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                        "Privacy & security" -> openSettingsIntent(Settings.ACTION_SECURITY_SETTINGS)
+                        else -> AlertDialog.Builder(this@MainActivity).setTitle("Windows Update")
+                            .setMessage("HyperDroid is an Android desktop experience. Android system updates are managed by your device.")
+                            .setPositiveButton("OK", null).show()
+                    }
+                }
             }
-            card.addView(text(name, 14f, ink, true))
-            card.addView(text(subtitle, 11f, muted))
-            details.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(8) })
+            card.addView(appIcon(item.third, blue, 38),
+                LinearLayout.LayoutParams(d(38), d(38)).apply { marginEnd = d(12) })
+            val labels = vertical()
+            labels.addView(text(item.first, 13f, ink, true))
+            labels.addView(text(item.second, 10f, muted))
+            card.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+            card.addView(text("›", 22f, muted))
+            detailRows.addView(card, LinearLayout.LayoutParams(-1, d(62)).apply { bottomMargin = d(7) })
         }
-        setting("Display", "Brightness, orientation and Android display settings") {
-            openSettingsIntent(Settings.ACTION_DISPLAY_SETTINGS)
+        content.addView(detailRows)
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val q = s?.toString()?.trim()?.lowercase().orEmpty()
+                for (i in 0 until detailRows.childCount) {
+                    val row = detailRows.getChildAt(i)
+                    val name = categories[i].first.lowercase()
+                    val description = categories[i].second.lowercase()
+                    row.visibility = if (q.isEmpty() || name.contains(q) || description.contains(q)) View.VISIBLE else View.GONE
+                }
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        side.addView(text("Settings", 14f, ink, true).apply {
+            setPadding(d(10), d(12), d(10), d(12))
+        })
+        side.addView(profile, LinearLayout.LayoutParams(-1, d(58)).apply { bottomMargin = d(12) })
+        listOf("Home", "System", "Bluetooth & devices", "Network & internet", "Personalization",
+            "Apps", "Accounts", "Time & language", "Accessibility", "Privacy & security", "Windows Update").forEach { name ->
+            side.addView(text(name, 10f, if (name == "Home") blue else ink, name == "Home").apply {
+                setPadding(d(8), d(10), d(4), d(10))
+                isClickable = true
+                setOnClickListener {
+                    when (name) {
+                        "Personalization" -> showPersonalization()
+                        "Network & internet" -> openSettingsIntent(Settings.ACTION_WIFI_SETTINGS)
+                        "Bluetooth & devices" -> openSettingsIntent(Settings.ACTION_BLUETOOTH_SETTINGS)
+                        "Apps" -> openSettingsIntent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
+                        "Accessibility" -> openSettingsIntent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                        else -> scroll.smoothScrollTo(0, 0)
+                    }
+                }
+            })
         }
-        setting("Sound", "Volume and sound controls") { openSettingsIntent(Settings.ACTION_SOUND_SETTINGS) }
-        setting("Network & internet", "Wi-Fi and connectivity") { openSettingsIntent(Settings.ACTION_WIFI_SETTINGS) }
-        setting("Personalization", "Wallpaper and desktop options") { showPersonalization() }
-        setting("About", "HyperDroid 0.6.0 • Android interface shell") {
-            AlertDialog.Builder(this).setTitle("About HyperDroid")
-                .setMessage("HyperDroid 0.6.0\nA Windows-inspired desktop environment running on Android.")
-                .setPositiveButton("OK", null).show()
-        }
-        content.addView(details)
-        val scroll = ScrollView(this).apply { addView(content) }
-        side.addView(text("System", 13f, blue, true).apply { setPadding(d(10), d(12), d(10), d(12)) })
-        listOf("Bluetooth", "Network", "Personalization", "Apps", "Accounts", "Time & language", "Accessibility", "Privacy").forEach {
-            side.addView(text(it, 11f, ink).apply { setPadding(d(10), d(10), d(4), d(10)) })
-        }
-        body.addView(side, LinearLayout.LayoutParams(d(142), -1))
+        body.addView(side, LinearLayout.LayoutParams(d(190), -1))
         body.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
-        showWindow("Settings", body)
+        showWindow("Settings", body, .98f)
     }
 
     private fun showPersonalization() {
@@ -770,6 +843,21 @@ class MainActivity : Activity() {
                 2 -> finish()
             }
         }.show()
+    }
+
+    private fun openAndroidApp(name: String) {
+        val category = when (name) {
+            "Calendar" -> Intent.CATEGORY_APP_CALENDAR
+            "Clock" -> Intent.CATEGORY_APP_CLOCK
+            "Camera" -> Intent.CATEGORY_APP_CAMERA
+            else -> null
+        }
+        val intent = if (category != null) Intent(Intent.ACTION_MAIN).addCategory(category) else null
+        val launched = runCatching {
+            if (intent != null && intent.resolveActivity(packageManager) != null) startActivity(intent)
+            else throw IllegalStateException("No matching app")
+        }.isSuccess
+        if (!launched) Toast.makeText(this, "$name is not available on this device", Toast.LENGTH_SHORT).show()
     }
 
     private fun openSettingsIntent(action: String) {
