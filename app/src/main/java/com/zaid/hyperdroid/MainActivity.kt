@@ -202,34 +202,59 @@ class MainActivity : Activity() {
         immersive()
         val frame = FrameLayout(this)
         frame.addView(BloomWallpaper(this))
-        frame.addView(View(this).apply { setBackgroundColor(Color.argb(75, 4, 12, 30)) },
+        frame.addView(View(this).apply { setBackgroundColor(Color.argb(88, 4, 12, 30)) },
             FrameLayout.LayoutParams(-1, -1))
-        val center = vertical(24).apply { gravity = Gravity.CENTER }
-        center.addView(text("●", 54f, Color.WHITE, true).apply {
+        val center = vertical(16).apply { gravity = Gravity.CENTER }
+        center.addView(text("●", 48f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
-            background = rounded(Color.argb(100, 210, 225, 245), 60)
-        }, LinearLayout.LayoutParams(d(104), d(104)).apply { gravity = Gravity.CENTER; bottomMargin = d(18) })
-        center.addView(text("HyperDroid", 24f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-        val password = EditText(this).apply {
-            hint = "Password"
-            textSize = 15f
+            background = rounded(Color.argb(115, 220, 235, 255), 64, Color.argb(160, 255, 255, 255))
+        }, LinearLayout.LayoutParams(d(104), d(104)).apply {
+            gravity = Gravity.CENTER
+            bottomMargin = d(16)
+        })
+        center.addView(text("Local user", 23f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
+        center.addView(text("Welcome back", 13f, Color.rgb(235, 241, 250)).apply {
+            gravity = Gravity.CENTER
+        })
+        val pin = EditText(this).apply {
+            hint = "PIN (optional)"
+            textSize = 14f
             setSingleLine(true)
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
-            background = rounded(Color.argb(115, 25, 40, 62), 6, Color.argb(190, 255, 255, 255))
+            background = rounded(Color.argb(120, 25, 40, 62), 7, Color.argb(190, 255, 255, 255))
             setPadding(d(14), 0, d(14), 0)
             setOnEditorActionListener { _, _, _ -> showDesktop(); true }
         }
-        center.addView(password, LinearLayout.LayoutParams(d(280), d(46)).apply {
-            gravity = Gravity.CENTER; topMargin = d(20)
+        center.addView(pin, LinearLayout.LayoutParams(d(270), d(44)).apply {
+            gravity = Gravity.CENTER
+            topMargin = d(18)
         })
         center.addView(button("Sign in  →", { showDesktop() }, true),
-            LinearLayout.LayoutParams(d(140), d(42)).apply { gravity = Gravity.CENTER; topMargin = d(12) })
+            LinearLayout.LayoutParams(d(142), d(42)).apply {
+                gravity = Gravity.CENTER
+                topMargin = d(12)
+            })
         frame.addView(center, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
-        frame.addView(text("Network     Accessibility     Power", 12f, Color.WHITE).apply {
+        val bottom = horizontal().apply {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(0, 0, d(20), 0)
-        }, FrameLayout.LayoutParams(-1, d(52), Gravity.BOTTOM))
+            setPadding(d(16), 0, d(18), 0)
+        }
+        listOf("Network", "Accessibility", "Power").forEach { label ->
+            bottom.addView(text(label, 11f, Color.WHITE, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(d(10), d(12), d(10), d(12))
+                isClickable = true
+                setOnClickListener {
+                    when (label) {
+                        "Network" -> openSettingsIntent(Settings.ACTION_WIFI_SETTINGS)
+                        "Accessibility" -> openSettingsIntent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                        else -> showPowerMenu()
+                    }
+                }
+            })
+        }
+        frame.addView(bottom, FrameLayout.LayoutParams(-1, d(54), Gravity.BOTTOM))
         setContentView(frame)
     }
 
