@@ -25,6 +25,33 @@ jobs:
           gradle-version: "8.7"
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
+      - name: Smoke test on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim"
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -W -n com.zaid.hyperdroid/.MainActivity
+            sleep 8
+            adb shell pidof com.zaid.hyperdroid
+            adb logcat -d -s AndroidRuntime:E > emulator-logcat.txt
+            if grep -q "FATAL EXCEPTION" emulator-logcat.txt; then cat emulator-logcat.txt; exit 1; fi
+            adb shell screencap -p /sdcard/hyperdroid-emulator.png
+            adb pull /sdcard/hyperdroid-emulator.png hyperdroid-emulator.png
+            test -s hyperdroid-emulator.png
+      - name: Upload emulator test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperDroid-emulator-test
+          path: |
+            hyperdroid-emulator.png
+            emulator-logcat.txt
+          if-no-files-found: ignore
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
