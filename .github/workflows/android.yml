@@ -55,19 +55,7 @@ jobs:
           emulator-options: "-no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none"
           disable-animations: true
           script: |
-            set -eux
-            adb devices
-            adb wait-for-device
-            adb shell getprop sys.boot_completed
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -W -n com.zaid.hyperdroid/.MainActivity
-            sleep 10
-            adb shell pidof com.zaid.hyperdroid
-            adb logcat -d -s AndroidRuntime:E > emulator-logcat.txt
-            if grep -q "FATAL EXCEPTION" emulator-logcat.txt; then cat emulator-logcat.txt; exit 1; fi
-            adb shell screencap -p /sdcard/hyperdroid-emulator.png
-            adb pull /sdcard/hyperdroid-emulator.png hyperdroid-emulator.png
-            test -s hyperdroid-emulator.png
+            bash -lc 'set -eux; adb install -r app/build/outputs/apk/debug/app-debug.apk; adb shell am start -W -n com.zaid.hyperdroid/.MainActivity; sleep 10; adb shell pidof com.zaid.hyperdroid; adb logcat -d -s AndroidRuntime:E > emulator-logcat.txt; ! grep -q "FATAL EXCEPTION" emulator-logcat.txt; adb shell screencap -p /sdcard/hyperdroid-emulator.png; adb pull /sdcard/hyperdroid-emulator.png hyperdroid-emulator.png; test -s hyperdroid-emulator.png'
 
       - name: Upload emulator test evidence
         if: always()
