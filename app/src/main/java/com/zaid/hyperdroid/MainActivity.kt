@@ -514,7 +514,7 @@ class MainActivity : Activity() {
             isVerticalScrollBarEnabled = false
             background = shape(Color.argb(248, 246, 248, 253), 9, Color.argb(225, 255, 255, 255))
             elevation = dp(30).toFloat()
-            addView(content, ScrollView.LayoutParams(-1, -2))
+            addView(content)
         }
         layer?.addView(scroller, FrameLayout.LayoutParams(panelWidth, panelHeight,
             Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(58) })
