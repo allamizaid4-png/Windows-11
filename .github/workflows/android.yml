@@ -76,13 +76,15 @@ jobs:
             sleep 1
             adb shell input swipe 768 900 768 220 450
             sleep 2
+            adb shell input tap 930 302
+            sleep 1
             adb shell screencap -p /sdcard/hyperdroid-signin.png
             adb pull /sdcard/hyperdroid-signin.png hyperdroid-signin.png
             adb shell input tap 768 410
             sleep 3
             adb shell screencap -p /sdcard/hyperdroid-desktop.png
             adb pull /sdcard/hyperdroid-desktop.png hyperdroid-desktop.png
-            adb shell input tap 557 897
+            adb shell input tap 557 986
             sleep 2
             adb shell screencap -p /sdcard/hyperdroid-start.png
             adb pull /sdcard/hyperdroid-start.png hyperdroid-start.png
