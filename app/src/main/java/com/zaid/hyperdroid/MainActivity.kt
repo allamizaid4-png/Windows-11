@@ -234,20 +234,20 @@ class MainActivity : Activity() {
         frame.addView(BloomWallpaper(this), FrameLayout.LayoutParams(-1, -1))
 
         val shortcuts = vertical(8)
-        val shortcutItems: List<Pair<String, () -> Unit>> = listOf(
-            "▣" to ({ openExplorer() }),
-            "▤" to ({ showRecycleBin() }),
-            "🌐" to ({ openBrowser() }),
-            "▦" to ({ showApps() })
+        val shortcutItems = listOf(
+            Triple("File Explorer", "▣") { openExplorer() },
+            Triple("Recycle Bin", "▤") { showRecycleBin() },
+            Triple("Browser", "🌐") { openBrowser() },
+            Triple("Apps", "▦") { showApps() }
         )
         shortcutItems.forEach { item ->
             val tile = vertical(3).apply {
                 gravity = Gravity.CENTER
                 isClickable = true
-                setOnClickListener { item.second() }
+                setOnClickListener { item.third() }
             }
-            tile.addView(text(item.first, 31f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-            tile.addView(text(item.second, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
+            tile.addView(text(item.second, 31f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
+            tile.addView(text(item.first, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
             shortcuts.addView(tile, LinearLayout.LayoutParams(d(90), d(82)))
         }
         frame.addView(shortcuts, FrameLayout.LayoutParams(d(104), -2, Gravity.TOP or Gravity.START).apply {
@@ -276,7 +276,7 @@ class MainActivity : Activity() {
                 isClickable = true
                 setOnClickListener {
                     when (index) {
-                        0 -> showApps(); 1 -> showExplorer(); 2 -> openExplorer()
+                        0 -> showApps(); 1 -> openExplorer(); 2 -> openExplorer()
                         3 -> openBrowser(); 4 -> showSettings(); else -> showNotes()
                     }
                 }
@@ -305,7 +305,7 @@ class MainActivity : Activity() {
 
     private fun toggleStart() {
         if (startPanel != null) {
-            overlay?.removeView(startPanel)
+            startPanel?.let { overlay?.removeView(it) }
             startPanel = null
             return
         }
@@ -317,7 +317,7 @@ class MainActivity : Activity() {
         val search = EditText(this).apply {
             hint = "Search for apps, settings, and documents"
             textSize = 14f
-            singleLine = true
+            isSingleLine = true
             setPadding(d(16), 0, d(16), 0)
             background = rounded(Color.WHITE, 10, Color.rgb(224, 228, 235))
         }
