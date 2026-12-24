@@ -80,7 +80,7 @@ jobs:
                     break
             if target is None:
                 raise SystemExit("Sign-in avatar was not found in accessibility tree")
-            x1, y1, x2, y2 = map(int, re.findall(r"\\d+", target.attrib["bounds"]))
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", target.attrib["bounds"]))
             print((x1+x2)//2, (y1+y2)//2)
             PY
             SIGNIN_POINT=$(python3 - <<'PY'
@@ -88,7 +88,7 @@ jobs:
             root = ET.parse("hierarchy-signin.xml").getroot()
             for node in root.iter("node"):
                 if node.attrib.get("content-desc") == "Sign in":
-                    x1, y1, x2, y2 = map(int, re.findall(r"\\d+", node.attrib["bounds"]))
+                    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.attrib["bounds"]))
                     print((x1+x2)//2, (y1+y2)//2)
                     break
             else:
@@ -106,7 +106,7 @@ jobs:
             root = ET.parse("hierarchy-desktop.xml").getroot()
             for node in root.iter("node"):
                 if node.attrib.get("content-desc") == "Start":
-                    x1, y1, x2, y2 = map(int, re.findall(r"\\d+", node.attrib["bounds"]))
+                    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.attrib["bounds"]))
                     print((x1+x2)//2, (y1+y2)//2)
                     break
             else:
