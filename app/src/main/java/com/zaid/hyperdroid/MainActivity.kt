@@ -176,7 +176,7 @@ class MainActivity : Activity() {
         immersiveApplied = true
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
     }
@@ -338,16 +338,16 @@ class MainActivity : Activity() {
             isClickable = true
             setOnClickListener { toggleStart() }
         }
-        centered.addView(start, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginEnd = dp(7) })
-        centered.addView(label("⌕", 27f, Color.rgb(38, 47, 59)).apply {
+        centered.addView(start, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(5) })
+        centered.addView(label("⌕", 22f, Color.rgb(38, 47, 59)).apply {
             gravity = Gravity.CENTER
             contentDescription = "Search"
             setOnClickListener { searchDialog() }
-        }, LinearLayout.LayoutParams(dp(34), dp(38)).apply { marginEnd = dp(4) })
-        centered.addView(label("▣", 23f, Color.rgb(67, 88, 109)).apply {
+        }, LinearLayout.LayoutParams(dp(30), dp(32)).apply { marginEnd = dp(4) })
+        centered.addView(label("▣", 19f, Color.rgb(67, 88, 109)).apply {
             gravity = Gravity.CENTER
             contentDescription = "Task view"
-        }, LinearLayout.LayoutParams(dp(33), dp(38)).apply { marginEnd = dp(3) })
+        }, LinearLayout.LayoutParams(dp(30), dp(32)).apply { marginEnd = dp(3) })
 
         val taskPins = listOf(
             Triple("e", Color.rgb(0, 143, 189), { openBrowser() }),
@@ -357,10 +357,10 @@ class MainActivity : Activity() {
             Triple("⚙", Color.rgb(105, 115, 125), { settingsWindow() })
         )
         taskPins.forEach { pin ->
-            centered.addView(label(pin.first, 22f, pin.second, true).apply {
+            centered.addView(label(pin.first, 20f, pin.second, true).apply {
                 gravity = Gravity.CENTER
                 setOnClickListener { pin.third() }
-            }, LinearLayout.LayoutParams(dp(36), dp(38)).apply {
+            }, LinearLayout.LayoutParams(dp(32), dp(32)).apply {
                 marginStart = dp(2); marginEnd = dp(2)
             })
         }
@@ -380,7 +380,7 @@ class MainActivity : Activity() {
         tray.addView(timeBox, LinearLayout.LayoutParams(dp(76), dp(44)))
         taskbar.addView(tray, FrameLayout.LayoutParams(-2, -1, Gravity.END))
 
-        frame.addView(taskbar, FrameLayout.LayoutParams(-1, dp(50), Gravity.BOTTOM))
+        frame.addView(taskbar, FrameLayout.LayoutParams(-1, dp(36), Gravity.BOTTOM))
         layer = FrameLayout(this)
         frame.addView(layer, FrameLayout.LayoutParams(-1, -1))
         setContentView(frame)
@@ -392,12 +392,13 @@ class MainActivity : Activity() {
         startView?.let { layer?.removeView(it); startView = null; return }
         closeQuick()
 
-        val content = column(22).apply {
+        val content = column().apply {
             background = shape(Color.argb(248, 246, 248, 253), 9, Color.argb(225, 255, 255, 255))
+            setPadding(dp(48), dp(24), dp(48), dp(14))
         }
 
         val heading = row().apply { gravity = Gravity.CENTER_VERTICAL }
-        heading.addView(label("Pinned", 15f, ink, true), LinearLayout.LayoutParams(0, dp(40), 1f))
+        heading.addView(label("Pinned", 15f, ink, true), LinearLayout.LayoutParams(0, dp(34), 1f))
         heading.addView(action("All apps  ›", { appsWindow(); toggleStart() }))
         content.addView(heading)
 
@@ -430,14 +431,14 @@ class MainActivity : Activity() {
                     toggleStart()
                 }
             }
-            tile.addView(appIcon(name, 38), LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+            tile.addView(appIcon(name, 30), LinearLayout.LayoutParams(dp(30), dp(30)).apply {
                 gravity = Gravity.CENTER
                 bottomMargin = dp(3)
             })
             tile.addView(label(name, 9.5f, ink).apply { gravity = Gravity.CENTER })
             grid.addView(tile, GridLayout.LayoutParams().apply {
                 width = 0
-                height = dp(76)
+                height = dp(62)
                 columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
             })
         }
@@ -445,7 +446,7 @@ class MainActivity : Activity() {
 
         val recommendedTitle = row().apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(label("Recommended", 15f, ink, true), LinearLayout.LayoutParams(0, dp(42), 1f))
+            addView(label("Recommended", 15f, ink, true), LinearLayout.LayoutParams(0, dp(36), 1f))
         }
         content.addView(recommendedTitle)
 
@@ -482,7 +483,7 @@ class MainActivity : Activity() {
             cell.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
             recGrid.addView(cell, GridLayout.LayoutParams().apply {
                 width = 0
-                height = dp(48)
+                height = dp(44)
                 columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
                 setMargins(dp(2), 0, dp(4), 0)
             })
@@ -512,9 +513,9 @@ class MainActivity : Activity() {
         val screenH = resources.displayMetrics.heightPixels
         val density = resources.displayMetrics.density
         val widthDp = screenW / density
-        val requestedWidth = if (widthDp >= 600) (screenW * .49f).toInt() else (screenW * .92f).toInt()
+        val requestedWidth = if (widthDp >= 600) (screenW * .47f).toInt() else (screenW * .92f).toInt()
         val panelWidth = min(dp(720), requestedWidth)
-        val panelHeight = min((screenH * .84f).toInt(), dp(740))
+        val panelHeight = min((screenH * .73f).toInt(), dp(740))
         val scroller = ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
@@ -523,7 +524,7 @@ class MainActivity : Activity() {
             addView(content)
         }
         layer?.addView(scroller, FrameLayout.LayoutParams(panelWidth, panelHeight,
-            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(58) })
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(45) })
         startView = scroller
     }
 
