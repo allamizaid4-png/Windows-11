@@ -110,6 +110,26 @@ class MainActivity : Activity() {
         setPadding(dp(2), dp(2), dp(2), dp(2))
     }
 
+    private fun iconKind(value: String): String = when {
+        value.contains("كمبيوتر") || value.contains("Computer") || value == "▣" -> "pc"
+        value.contains("ملف") || value.contains("Folder") || value == "📁" -> "folder"
+        value.contains("Chrome") || value.contains("متصفح") || value == "🌐" -> "globe"
+        value.contains("تطبيق") || value == "▦" -> "apps"
+        value.contains("إعداد") || value == "⚙" -> "settings"
+        value.contains("ملاحظ") || value == "📝" -> "note"
+        value.contains("متجر") || value.contains("تثبيت") || value == "🛍" -> "store"
+        value.contains("تنزيل") || value == "⬇️" -> "download"
+        value.contains("صور") || value == "🖼️" -> "image"
+        value.contains("موسيقى") || value == "🎵" -> "music"
+        value.contains("فيديو") || value == "🎬" -> "video"
+        value.contains("مستند") || value == "📄" -> "document"
+        value.contains("بلوتوث") || value == "ᛒ" -> "bluetooth"
+        value.contains("إنترنت") || value == "⇅" -> "wifi"
+        value.contains("حساب") || value == "👤" -> "user"
+        value.contains("خصوص") || value == "🛡" -> "shield"
+        else -> "apps"
+    }
+
     private fun actionTile(
         title: String,
         subtitle: String? = null,
@@ -126,7 +146,7 @@ class MainActivity : Activity() {
             setOnClickListener { action() }
         }
         if (icon != null) {
-            item.addView(label(icon, 25f, textColor, true, Gravity.CENTER),
+            item.addView(FluentIconView(this, iconKind(title), textColor, panelLight),
                 LinearLayout.LayoutParams(dp(42), dp(42)))
         }
         val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -342,15 +362,11 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        fun dockButton(symbol: String, size: Float, action: () -> Unit): TextView =
-            TextView(this).apply {
-                text = symbol
-                textSize = size
-                setTextColor(Color.rgb(35, 43, 56))
-                gravity = Gravity.CENTER
+        fun dockButton(symbol: String, size: Float, action: () -> Unit): View =
+            FluentIconView(this, iconKind(symbol), Color.rgb(35, 43, 56), Color.TRANSPARENT).apply {
                 isClickable = true
                 isFocusable = true
-                background = rounded(Color.TRANSPARENT, 10)
+                contentDescription = symbol
                 setOnClickListener { action() }
             }
         center.addView(WindowsLogoView(this).apply {
@@ -414,9 +430,7 @@ class MainActivity : Activity() {
             background = rounded(Color.argb(0, 255, 255, 255), 8)
             setOnClickListener { action() }
         }
-        val glyph = label(icon, 27f, Color.WHITE, true, Gravity.CENTER).apply {
-            background = rounded(Color.argb(45, 255, 255, 255), 10, Color.argb(70, 255, 255, 255))
-        }
+        val glyph = FluentIconView(this, iconKind(name), Color.WHITE, Color.argb(38, 255, 255, 255))
         item.addView(glyph, LinearLayout.LayoutParams(dp(46), dp(44)).apply { gravity = Gravity.CENTER })
         item.addView(label(name, 10f, Color.WHITE, true, Gravity.CENTER),
             LinearLayout.LayoutParams(-1, dp(25)))
@@ -526,8 +540,7 @@ class MainActivity : Activity() {
             background = rounded(Color.TRANSPARENT, 10)
             setOnClickListener { action() }
         }
-        val iconBox = label(icon, 24f, Color.rgb(38, 57, 82), true, Gravity.CENTER)
-        iconBox.background = rounded(Color.WHITE, 11, Color.rgb(226, 230, 237))
+        val iconBox = FluentIconView(this, iconKind(name), Color.rgb(0, 103, 192), Color.WHITE)
         tile.addView(iconBox, LinearLayout.LayoutParams(dp(46), dp(44)).apply { gravity = Gravity.CENTER })
         tile.addView(label(name, 10f, Color.rgb(43, 49, 60), true, Gravity.CENTER),
             LinearLayout.LayoutParams(-1, dp(26)))
@@ -1434,3 +1447,94 @@ class MainActivity : Activity() {
         }
     }
 }
+
+/** Crisp, scalable Fluent-inspired line icons drawn locally; no emoji glyph dependency. */
+private class FluentIconView(
+    context: Context,
+    private val kind: String,
+    private val tint: Int,
+    private val tileColor: Int
+) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.25f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        color = tint
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val side = minOf(width, height).toFloat()
+        if (side <= 0f) return
+        val save = canvas.save()
+        canvas.translate((width - side) / 2f, (height - side) / 2f)
+        canvas.scale(side / 48f, side / 48f)
+        val tile = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tileColor; style = Paint.Style.FILL }
+        canvas.drawRoundRect(1f, 1f, 47f, 47f, 11f, 11f, tile)
+        paint.color = tint
+        paint.style = Paint.Style.STROKE
+        when (kind) {
+            "folder" -> {
+                val p = Path().apply { moveTo(5f,14f); lineTo(19f,14f); lineTo(23f,19f); lineTo(43f,19f); lineTo(43f,38f); lineTo(5f,38f); close() }
+                canvas.drawPath(p, paint); canvas.drawLine(5f,20f,43f,20f,paint)
+            }
+            "pc" -> {
+                canvas.drawRoundRect(5f,7f,43f,33f,3f,3f,paint)
+                canvas.drawLine(24f,33f,24f,39f,paint); canvas.drawLine(15f,41f,33f,41f,paint)
+            }
+            "globe" -> {
+                canvas.drawCircle(24f,24f,18f,paint); canvas.drawOval(15f,6f,33f,42f,paint)
+                canvas.drawLine(7f,24f,41f,24f,paint)
+                canvas.drawArc(8f,13f,40f,35f,0f,180f,false,paint)
+            }
+            "apps" -> for (y in 0..1) for (x in 0..1)
+                canvas.drawRoundRect(7f+x*18f,7f+y*18f,21f+x*18f,21f+y*18f,3f,3f,paint)
+            "settings" -> {
+                canvas.drawCircle(24f,24f,14f,paint); canvas.drawCircle(24f,24f,5f,paint)
+                for (i in 0..7) { val a = Math.PI*i/4.0; val x1=24+16*kotlin.math.cos(a).toFloat(); val y1=24+16*kotlin.math.sin(a).toFloat(); val x2=24+20*kotlin.math.cos(a).toFloat(); val y2=24+20*kotlin.math.sin(a).toFloat(); canvas.drawLine(x1,y1,x2,y2,paint) }
+            }
+            "note", "document" -> {
+                canvas.drawRoundRect(10f,5f,38f,43f,3f,3f,paint)
+                canvas.drawLine(16f,17f,32f,17f,paint); canvas.drawLine(16f,24f,32f,24f,paint)
+                canvas.drawLine(16f,31f,29f,31f,paint)
+            }
+            "store" -> {
+                canvas.drawRoundRect(8f,17f,40f,41f,4f,4f,paint)
+                canvas.drawArc(15f,6f,33f,26f,180f,180f,false,paint)
+                canvas.drawLine(8f,23f,40f,23f,paint)
+            }
+            "download" -> {
+                canvas.drawLine(24f,6f,24f,30f,paint); canvas.drawLine(15f,22f,24f,31f,paint); canvas.drawLine(33f,22f,24f,31f,paint)
+                canvas.drawLine(8f,37f,40f,37f,paint); canvas.drawLine(8f,37f,8f,32f,paint); canvas.drawLine(40f,37f,40f,32f,paint)
+            }
+            "image" -> {
+                canvas.drawRoundRect(5f,8f,43f,40f,4f,4f,paint); canvas.drawCircle(31f,18f,3f,paint)
+                val p=Path().apply{moveTo(8f,35f);lineTo(19f,23f);lineTo(26f,30f);lineTo(33f,24f);lineTo(41f,34f)}
+                canvas.drawPath(p,paint)
+            }
+            "music" -> {
+                canvas.drawLine(29f,9f,29f,33f,paint); canvas.drawLine(29f,9f,40f,6f,paint); canvas.drawLine(40f,6f,40f,29f,paint)
+                canvas.drawOval(17f,29f,29f,39f,paint); canvas.drawOval(28f,25f,40f,35f,paint)
+            }
+            "video" -> {
+                canvas.drawRoundRect(5f,10f,43f,38f,4f,4f,paint)
+                val p=Path().apply{moveTo(21f,17f);lineTo(32f,24f);lineTo(21f,31f);close()}
+                paint.style=Paint.Style.FILL; canvas.drawPath(p,paint); paint.style=Paint.Style.STROKE
+            }
+            "wifi" -> {
+                canvas.drawArc(6f,8f,42f,44f,215f,110f,false,paint); canvas.drawArc(13f,16f,35f,38f,215f,110f,false,paint)
+                canvas.drawCircle(24f,38f,2.4f,paint)
+            }
+            "bluetooth" -> {
+                val p=Path().apply{moveTo(22f,5f);lineTo(35f,17f);lineTo(13f,32f);moveTo(22f,5f);lineTo(22f,43f);lineTo(35f,31f);lineTo(13f,16f)}
+                canvas.drawPath(p,paint)
+            }
+            "user" -> { canvas.drawCircle(24f,16f,8f,paint); canvas.drawArc(7f,23f,41f,47f,180f,180f,false,paint) }
+            "shield" -> { val p=Path().apply{moveTo(24f,5f);lineTo(40f,11f);lineTo(38f,28f);lineTo(24f,43f);lineTo(10f,28f);lineTo(8f,11f);close()}; canvas.drawPath(p,paint); canvas.drawLine(16f,24f,22f,30f,paint); canvas.drawLine(22f,30f,33f,18f,paint) }
+            else -> { canvas.drawCircle(24f,24f,16f,paint); canvas.drawCircle(24f,24f,4f,paint) }
+        }
+        canvas.restoreToCount(save)
+    }
+}
+
