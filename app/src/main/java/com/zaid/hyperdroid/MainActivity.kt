@@ -414,7 +414,7 @@ class MainActivity : Activity() {
         right.addView(timeBox, LinearLayout.LayoutParams(dp(66), dp(48)))
         taskbar.addView(right, FrameLayout.LayoutParams(-2, -1, Gravity.END or Gravity.CENTER_VERTICAL))
 
-        root.addView(taskbar, FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM))
+        root.addView(taskbar, FrameLayout.LayoutParams(minOf(dp(720), resources.displayMetrics.widthPixels - dp(24)), dp(58), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(10) })
         windowLayer = FrameLayout(this)
         root.addView(windowLayer, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
@@ -890,93 +890,79 @@ class MainActivity : Activity() {
         val ink = Color.rgb(32, 39, 50)
         val mutedInk = Color.rgb(105, 114, 128)
         val line = Color.rgb(225, 229, 235)
-        val surface = Color.rgb(255, 255, 255)
+        val surface = Color.WHITE
         val canvasColor = Color.rgb(247, 248, 250)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(canvasColor)
         }
-        val navScroll = ScrollView(this).apply {
+        val sidebarScroll = ScrollView(this).apply {
             isFillViewport = true
-            background = rounded(Color.rgb(242, 244, 247), 0)
+            background = rounded(Color.rgb(241, 243, 246), 0)
         }
-        val nav = LinearLayout(this).apply {
+        val sidebar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(12), dp(8), dp(12))
+            setPadding(dp(9), dp(14), dp(8), dp(14))
         }
-        nav.addView(label("Home", 14f, ink, true).apply { setPadding(dp(12), dp(12), dp(8), dp(12)) })
-        nav.addView(label("Gallery", 13f, mutedInk).apply { setPadding(dp(12), dp(10), dp(8), dp(10)) })
-        addGap(nav, 8)
-        nav.addView(label("Quick access", 11f, mutedInk, true).apply { setPadding(dp(12), dp(8), dp(8), dp(4)) })
-        val navItems = listOf(
-            "Desktop" to "folder", "Downloads" to "download", "Documents" to "document",
-            "Pictures" to "image", "Music" to "music", "Videos" to "video",
-            "This PC" to "pc"
-        )
-        navItems.forEach { (name, kind) ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(10), dp(9), dp(6), dp(9))
-                background = rounded(if (name == "This PC") Color.rgb(224, 235, 249) else Color.TRANSPARENT, 8)
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { openWindowFilePicker(mimeForExplorer(name)) }
-            }
-            row.addView(FluentIconView(this, kind, Color.rgb(42, 102, 170), Color.TRANSPARENT),
-                LinearLayout.LayoutParams(dp(25), dp(25)))
-            row.addView(label(name, 12f, ink, name == "This PC"),
-                LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
-            nav.addView(row)
-        }
-        navScroll.addView(nav)
-        root.addView(navScroll, LinearLayout.LayoutParams(dp(148), -1))
+        sidebar.addView(label("Home", 15f, ink, true).apply {
+            setPadding(dp(12), dp(13), dp(8), dp(13))
+            background = rounded(Color.rgb(224, 235, 249), 9)
+        })
+        sidebar.addView(label("Quick access", 11f, mutedInk, true).apply {
+            setPadding(dp(12), dp(18), dp(8), dp(7))
+        })
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(14), dp(12), dp(14), dp(14))
             setBackgroundColor(canvasColor)
         }
-        val top = LinearLayout(this).apply {
+        val heading = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val back = label("‹", 27f, ink, false, Gravity.CENTER)
-        top.addView(back, LinearLayout.LayoutParams(dp(36), dp(38)))
-        val forward = label("›", 27f, mutedInk, false, Gravity.CENTER)
-        top.addView(forward, LinearLayout.LayoutParams(dp(36), dp(38)))
-        val address = label("⌂   Home   ›   This PC", 12f, ink, false, Gravity.CENTER_VERTICAL).apply {
-            setPadding(dp(14), 0, dp(10), 0)
-            background = rounded(surface, 9, line)
+        heading.addView(label("Home", 21f, ink, true), LinearLayout.LayoutParams(0, dp(38), 1f))
+        val openFolder = label("Open folder", 11f, Color.WHITE, true, Gravity.CENTER).apply {
+            background = rounded(Color.rgb(0, 103, 192), 8)
+            setPadding(dp(12), 0, dp(12), 0)
+            isClickable = true
+            setOnClickListener { openFolderTree() }
         }
-        top.addView(address, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(8) })
-        main.addView(top)
+        heading.addView(openFolder, LinearLayout.LayoutParams(-2, dp(34)))
+        main.addView(heading)
         addGap(main, 10)
-        val commands = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+
+        val search = EditText(this).apply {
+            hint = "Search folders and locations"
+            textSize = 13f
+            setTextColor(ink)
+            setHintTextColor(mutedInk)
+            isSingleLine = true
+            setPadding(dp(14), 0, dp(14), 0)
             background = rounded(surface, 9, line)
-            setPadding(dp(8), dp(4), dp(8), dp(4))
         }
-        listOf("New", "Sort", "View", "…").forEach { value ->
-            val b = label(value, 12f, ink, false, Gravity.CENTER)
-            commands.addView(b, LinearLayout.LayoutParams(0, dp(34), 1f))
-        }
-        main.addView(commands)
-        addGap(main, 16)
-        main.addView(label("Folders", 17f, ink, true))
+        main.addView(search, LinearLayout.LayoutParams(-1, dp(42)))
+        addGap(main, 14)
+
+        val quickTitle = label("Quick access", 16f, ink, true)
+        main.addView(quickTitle)
         addGap(main, 8)
-        val folders = android.widget.GridLayout(this).apply { columnCount = 2 }
-        val folderData = listOf(
+
+        val locations = listOf(
             Triple("Desktop", "folder", "*/*"),
-            Triple("Documents", "document", "application/*"),
             Triple("Downloads", "download", "*/*"),
+            Triple("Documents", "document", "application/*"),
             Triple("Pictures", "image", "image/*"),
             Triple("Music", "music", "audio/*"),
             Triple("Videos", "video", "video/*")
         )
-        folderData.forEach { (name, kind, mime) ->
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = 2
+            useDefaultMargins = false
+        }
+        val locationTiles = mutableListOf<Pair<String, View>>()
+        locations.forEach { (name, kind, mime) ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -987,44 +973,72 @@ class MainActivity : Activity() {
                 setOnClickListener { openWindowFilePicker(mime) }
             }
             tile.addView(FluentIconView(this, kind, Color.rgb(35, 112, 190), Color.TRANSPARENT),
-                LinearLayout.LayoutParams(dp(34), dp(34)))
+                LinearLayout.LayoutParams(dp(36), dp(36)))
             val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             words.addView(label(name, 12f, ink, true))
-            words.addView(label("Open Android location", 9f, mutedInk))
+            words.addView(label("Browse with Android", 9f, mutedInk))
             tile.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
-            folders.addView(tile, android.widget.GridLayout.LayoutParams().apply {
+            grid.addView(tile, android.widget.GridLayout.LayoutParams().apply {
                 width = 0
-                height = dp(62)
+                height = dp(66)
                 columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
                 setMargins(dp(3), dp(3), dp(3), dp(3))
             })
+            locationTiles.add(name to tile)
         }
-        main.addView(folders)
-        addGap(main, 14)
-        main.addView(label("Devices and drives", 17f, ink, true))
+        main.addView(grid, LinearLayout.LayoutParams(-1, -2))
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString().orEmpty()
+                locationTiles.forEach { (name, tile) ->
+                    tile.visibility = if (name.contains(query, true)) View.VISIBLE else View.GONE
+                }
+                quickTitle.text = if (query.isBlank()) "Quick access" else "Search results"
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        addGap(main, 18)
+        main.addView(label("Devices and drives", 16f, ink, true))
         addGap(main, 8)
         val drive = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(12), dp(11), dp(12), dp(11))
             background = rounded(surface, 10, line)
             isClickable = true
             isFocusable = true
-            setOnClickListener { openWindowFilePicker("*/*") }
+            setOnClickListener { openFolderTree() }
         }
         drive.addView(FluentIconView(this, "pc", Color.rgb(42, 102, 170), Color.TRANSPARENT),
-            LinearLayout.LayoutParams(dp(38), dp(38)))
+            LinearLayout.LayoutParams(dp(40), dp(40)))
         val driveWords = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         driveWords.addView(label("Internal storage", 13f, ink, true))
-        driveWords.addView(label("Browse files using Android's secure picker", 10f, mutedInk))
+        driveWords.addView(label("Choose a folder and grant access securely", 10f, mutedInk))
         drive.addView(driveWords, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(10) })
         drive.addView(label("›", 22f, mutedInk))
         main.addView(drive)
-        val scroll = ScrollView(this).apply { addView(main) }
-        root.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
+
+        sidebarScroll.addView(sidebar)
+        root.addView(sidebarScroll, LinearLayout.LayoutParams(dp(142), -1))
+        val contentScroll = ScrollView(this).apply { addView(main) }
+        root.addView(contentScroll, LinearLayout.LayoutParams(0, -1, 1f))
         createDesktopWindow("File Explorer", root, "📁")
     }
 
+    private fun openFolderTree() {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }
+            startActivityForResult(intent, 72)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Folder access is unavailable on this Android version", Toast.LENGTH_SHORT).show()
+        }
+    }
     private fun mimeForExplorer(name: String): String = when (name) {
         "Pictures" -> "image/*"
         "Music" -> "audio/*"
