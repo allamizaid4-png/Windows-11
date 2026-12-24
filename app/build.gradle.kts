@@ -9,8 +9,8 @@ android {
         applicationId = "com.zaid.hyperdroid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.5.3"
+        versionCode = 11
+        versionName = "0.5.4"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions {
