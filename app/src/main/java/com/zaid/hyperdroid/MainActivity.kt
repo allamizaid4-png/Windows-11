@@ -760,6 +760,7 @@ class MainActivity : Activity() {
             Triple("Bluetooth & devices", "Mouse, keyboard, connected devices", "⌘"),
             Triple("Network & internet", "Wi-Fi, airplane mode, data usage", "◉"),
             Triple("Personalization", "Background, colors, themes", "▧"),
+            Triple("Desktop mode", "Normal app or default launcher", "▣"),
             Triple("Apps", "Installed apps and defaults", "▦"),
             Triple("Accounts", "Your accounts and sign-in options", "●"),
             Triple("Time & language", "Date, time and language", "◷"),
@@ -779,6 +780,7 @@ class MainActivity : Activity() {
                         "Bluetooth & devices" -> openSettingsIntent(Settings.ACTION_BLUETOOTH_SETTINGS)
                         "Network & internet" -> openSettingsIntent(Settings.ACTION_WIFI_SETTINGS)
                         "Personalization" -> showPersonalization()
+                        "Desktop mode" -> showDesktopModeDialog()
                         "Apps" -> openSettingsIntent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
                         "Accounts" -> openSettingsIntent(Settings.ACTION_SYNC_SETTINGS)
                         "Time & language" -> openSettingsIntent(Settings.ACTION_DATE_SETTINGS)
@@ -818,13 +820,14 @@ class MainActivity : Activity() {
         })
         side.addView(profile, LinearLayout.LayoutParams(-1, d(58)).apply { bottomMargin = d(12) })
         listOf("Home", "System", "Bluetooth & devices", "Network & internet", "Personalization",
-            "Apps", "Accounts", "Time & language", "Accessibility", "Privacy & security", "Windows Update").forEach { name ->
+            "Desktop mode", "Apps", "Accounts", "Time & language", "Accessibility", "Privacy & security", "Windows Update").forEach { name ->
             side.addView(text(name, 10f, if (name == "Home") blue else ink, name == "Home").apply {
                 setPadding(d(8), d(10), d(4), d(10))
                 isClickable = true
                 setOnClickListener {
                     when (name) {
                         "Personalization" -> showPersonalization()
+                        "Desktop mode" -> showDesktopModeDialog()
                         "Network & internet" -> openSettingsIntent(Settings.ACTION_WIFI_SETTINGS)
                         "Bluetooth & devices" -> openSettingsIntent(Settings.ACTION_BLUETOOTH_SETTINGS)
                         "Apps" -> openSettingsIntent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)
@@ -837,6 +840,25 @@ class MainActivity : Activity() {
         body.addView(side, LinearLayout.LayoutParams(d(190), -1))
         body.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
         showWindow("Settings", body, .98f)
+    }
+
+    private fun showDesktopModeDialog() {
+        val current = if (prefs.getString("mode", "normal") == "launcher") 1 else 0
+        AlertDialog.Builder(this)
+            .setTitle("Desktop mode")
+            .setSingleChoiceItems(arrayOf("Normal app", "Default launcher"), current) { dialog, which ->
+                val mode = if (which == 1) "launcher" else "normal"
+                prefs.edit().putString("mode", mode).apply()
+                dialog.dismiss()
+                if (which == 1) {
+                    openSettingsIntent(Settings.ACTION_HOME_SETTINGS)
+                    Toast.makeText(this, "Choose HyperDroid as your Home app", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this, "Normal app mode selected", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun showPersonalization() {
