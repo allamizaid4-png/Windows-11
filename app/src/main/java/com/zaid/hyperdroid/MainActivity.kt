@@ -905,13 +905,12 @@ class MainActivity : Activity() {
     }
 
     private fun openAndroidApp(name: String) {
-        val category = when (name) {
-            "Calendar" -> Intent.CATEGORY_APP_CALENDAR
-            "Clock" -> Intent.CATEGORY_APP_CLOCK
-            "Camera" -> Intent.CATEGORY_APP_CAMERA
+        val intent = when (name) {
+            "Calendar" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
+            "Clock" -> Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)
+            "Camera" -> Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
             else -> null
         }
-        val intent = if (category != null) Intent(Intent.ACTION_MAIN).addCategory(category) else null
         val launched = runCatching {
             if (intent != null && intent.resolveActivity(packageManager) != null) startActivity(intent)
             else throw IllegalStateException("No matching app")
