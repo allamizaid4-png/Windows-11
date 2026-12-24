@@ -388,35 +388,31 @@ class MainActivity : Activity() {
         handler.post(clockTick)
     }
 
-        private fun toggleStart() {
+    private fun toggleStart() {
         startView?.let { layer?.removeView(it); startView = null; return }
         closeQuick()
-
-        val content = column().apply {
-            background = shape(Color.argb(248, 246, 248, 253), 9, Color.argb(225, 255, 255, 255))
-            setPadding(dp(48), dp(24), dp(48), dp(14))
+        val panel = column().apply {
+            background = shape(Color.rgb(247, 248, 250), 8, Color.rgb(225, 228, 233))
+            setPadding(dp(26), dp(22), dp(26), dp(12))
+            elevation = dp(28).toFloat()
         }
-
-        val heading = row().apply { gravity = Gravity.CENTER_VERTICAL }
-        heading.addView(label("Pinned", 15f, ink, true), LinearLayout.LayoutParams(0, dp(34), 1f))
-        heading.addView(action("All apps  ›", { appsWindow(); toggleStart() }))
-        content.addView(heading)
-
-        val pinned = listOf(
-            "Microsoft Edge", "Word", "Excel", "PowerPoint", "Mail", "Calendar",
+        val pinnedHeader = row().apply { gravity = Gravity.CENTER_VERTICAL }
+        pinnedHeader.addView(label("Pinned", 16f, Color.rgb(24, 25, 27), true), LinearLayout.LayoutParams(0, dp(34), 1f))
+        pinnedHeader.addView(action("All apps  ›", {
+            startView?.let { layer?.removeView(it); startView = null }
+            appsWindow()
+        }))
+        panel.addView(pinnedHeader)
+        val pinned = listOf("Microsoft Edge", "Word", "Excel", "PowerPoint", "Mail", "Calendar",
             "Microsoft Store", "Photos", "Settings", "OneNote 2016", "Calculator", "Alarms & Clock",
-            "Notepad", "Paint", "File Explorer", "Movies & TV", "Tips", "PC Health Check"
-        )
-        val grid = GridLayout(this).apply {
-            columnCount = 6
-            useDefaultMargins = false
-            setPadding(0, dp(4), 0, dp(9))
-        }
+            "Notepad", "Paint", "File Explorer", "Movies & TV", "Tips", "PC Health Check")
+        val grid = GridLayout(this).apply { columnCount = 6; useDefaultMargins = false; setPadding(0, dp(8), 0, dp(14)) }
         pinned.forEach { name ->
-            val tile = column(2).apply {
+            val tile = column().apply {
                 gravity = Gravity.CENTER
-                tag = name
                 isClickable = true
+                isFocusable = true
+                setPadding(dp(2), dp(5), dp(2), dp(3))
                 setOnClickListener {
                     when (name) {
                         "Microsoft Edge" -> openBrowser()
@@ -428,103 +424,71 @@ class MainActivity : Activity() {
                         "Calculator" -> launchAndroidApp("Calculator")
                         else -> Toast.makeText(this@MainActivity, name, Toast.LENGTH_SHORT).show()
                     }
-                    toggleStart()
+                    startView?.let { layer?.removeView(it); startView = null }
                 }
             }
-            tile.addView(appIcon(name, 30), LinearLayout.LayoutParams(dp(30), dp(30)).apply {
-                gravity = Gravity.CENTER
-                bottomMargin = dp(3)
+            tile.addView(appIcon(name, 34), LinearLayout.LayoutParams(dp(34), dp(34)).apply { gravity = Gravity.CENTER; bottomMargin = dp(6) })
+            tile.addView(label(name, 10f, Color.rgb(32, 33, 36)).apply {
+                gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             })
-            tile.addView(label(name, 9.5f, ink).apply { gravity = Gravity.CENTER })
             grid.addView(tile, GridLayout.LayoutParams().apply {
-                width = 0
-                height = dp(62)
-                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                width = 0; height = dp(82); columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(dp(2), dp(1), dp(2), dp(1))
             })
         }
-        content.addView(grid)
-
-        val recommendedTitle = row().apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(label("Recommended", 15f, ink, true), LinearLayout.LayoutParams(0, dp(36), 1f))
-        }
-        content.addView(recommendedTitle)
-
-        val recommended = listOf(
-            Triple("Journal", "Recently added", "▤"),
-            Triple("Netflix", "Recently added", "N"),
-            Triple("Spotify", "Recently added", "●"),
-            Triple("Pinterest", "Recently added", "P"),
-            Triple("My Finances", "54m ago", "X"),
-            Triple("First Windows 11 Flight Blog Post", "55m ago", "W")
-        )
-        val recGrid = GridLayout(this).apply { columnCount = 2; useDefaultMargins = false }
-        recommended.forEachIndexed { index, item ->
-            val cell = row().apply {
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(5), dp(3), dp(5), dp(3))
-                isClickable = true
+        panel.addView(grid)
+        val recommendedHeader = row().apply { gravity = Gravity.CENTER_VERTICAL }
+        recommendedHeader.addView(label("Recommended", 16f, Color.rgb(24, 25, 27), true), LinearLayout.LayoutParams(0, dp(38), 1f))
+        recommendedHeader.addView(action("More  ›", { Toast.makeText(this@MainActivity, "Recent files", Toast.LENGTH_SHORT).show() }))
+        panel.addView(recommendedHeader)
+        val recentItems = listOf(Triple("Getting Started", "Recently added", "▤"),
+            Triple("Windows 11 tips", "Recently added", "◈"), Triple("Notes", "Just now", "▧"),
+            Triple("File Explorer", "Recently opened", "📁"))
+        val recentGrid = GridLayout(this).apply { columnCount = 2; useDefaultMargins = false; setPadding(0, dp(3), 0, dp(7)) }
+        recentItems.forEach { item ->
+            val entry = row().apply {
+                gravity = Gravity.CENTER_VERTICAL; setPadding(dp(7), dp(5), dp(7), dp(5)); isClickable = true
                 setOnClickListener {
-                    Toast.makeText(this@MainActivity, item.first, Toast.LENGTH_SHORT).show()
+                    when (item.first) { "Notes" -> notesWindow(); "File Explorer" -> openExplorer()
+                        else -> Toast.makeText(this@MainActivity, item.first, Toast.LENGTH_SHORT).show() }
                 }
             }
-            val mark = label(item.third, 20f, when (item.third) {
-                "N" -> Color.RED
-                "●" -> Color.rgb(22, 185, 90)
-                "P" -> Color.rgb(205, 32, 78)
-                "X" -> Color.rgb(28, 135, 80)
-                "W" -> Color.rgb(30, 100, 190)
-                else -> blue
-            }, true).apply { gravity = Gravity.CENTER }
-            cell.addView(mark, LinearLayout.LayoutParams(dp(34), dp(38)).apply { marginEnd = dp(8) })
-            val texts = column()
-            texts.addView(label(item.first, 10f, ink, true).apply { maxLines = 1 })
-            texts.addView(label(item.second, 9f, muted))
-            cell.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-            recGrid.addView(cell, GridLayout.LayoutParams().apply {
-                width = 0
-                height = dp(44)
-                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                setMargins(dp(2), 0, dp(4), 0)
+            entry.addView(label(item.third, 22f, blue, true), LinearLayout.LayoutParams(dp(34), dp(38)))
+            val details = column()
+            details.addView(label(item.first, 10.5f, Color.rgb(32, 33, 36), true).apply { maxLines = 1 })
+            details.addView(label(item.second, 9f, Color.rgb(105, 108, 112)).apply { maxLines = 1 })
+            entry.addView(details, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(7) })
+            recentGrid.addView(entry, GridLayout.LayoutParams().apply {
+                width = 0; height = dp(48); columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(dp(1), 0, dp(5), 0)
             })
         }
-        content.addView(recGrid)
-
-        val divider = View(this).apply { setBackgroundColor(Color.rgb(226, 231, 239)) }
-        content.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
-            topMargin = dp(8); bottomMargin = dp(6)
-        })
+        panel.addView(recentGrid)
+        panel.addView(View(this).apply { setBackgroundColor(Color.rgb(224, 226, 230)) },
+            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(5) })
         val footer = row().apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(3), dp(4), 0)
-            addView(appIcon("User", 34), LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginEnd = dp(10) })
-            addView(label(prefs.getString("user_name", "Amanda Brady") ?: "Amanda Brady", 11f, ink).apply {
-                contentDescription = "User account"
-            }, LinearLayout.LayoutParams(0, dp(40), 1f))
-            addView(label("⏻", 21f, Color.rgb(70, 80, 92)).apply {
-                gravity = Gravity.CENTER
-                contentDescription = "Power"
-                setOnClickListener { powerMenu() }
-            }, LinearLayout.LayoutParams(dp(42), dp(40)))
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(2), dp(7), dp(2), 0)
+            addView(appIcon("User", 30), LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(9) })
+            addView(label(prefs.getString("user_name", "Amanda Brady") ?: "Amanda Brady", 11f,
+                Color.rgb(35, 36, 39), true), LinearLayout.LayoutParams(0, dp(38), 1f))
+            addView(label("⏻", 20f, Color.rgb(54, 58, 64)).apply {
+                gravity = Gravity.CENTER; contentDescription = "Power"; setOnClickListener { powerMenu() }
+            }, LinearLayout.LayoutParams(dp(40), dp(38)))
         }
-        content.addView(footer)
-
+        panel.addView(footer)
         val screenW = resources.displayMetrics.widthPixels
         val screenH = resources.displayMetrics.heightPixels
-        val density = resources.displayMetrics.density
-        val widthDp = screenW / density
-        val requestedWidth = if (widthDp >= 600) (screenW * .47f).toInt() else (screenW * .92f).toInt()
-        val panelWidth = min(dp(720), requestedWidth)
-        val panelHeight = min((screenH * .73f).toInt(), dp(740))
+        val widthDp = screenW / resources.displayMetrics.density
+        val requestedWidth = if (widthDp >= 700) (screenW * .43f).toInt() else (screenW * .94f).toInt()
+        val panelWidth = min(dp(650), requestedWidth)
+        val panelHeight = min((screenH * .82f).toInt(), dp(760))
         val scroller = ScrollView(this).apply {
-            isFillViewport = true
-            isVerticalScrollBarEnabled = false
-            background = shape(Color.argb(248, 246, 248, 253), 9, Color.argb(225, 255, 255, 255))
-            elevation = dp(30).toFloat()
-            addView(content)
+            isFillViewport = true; isVerticalScrollBarEnabled = false
+            background = shape(Color.rgb(247, 248, 250), 8, Color.rgb(225, 228, 233))
+            elevation = dp(30).toFloat(); addView(panel)
         }
         layer?.addView(scroller, FrameLayout.LayoutParams(panelWidth, panelHeight,
-            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(45) })
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(48) })
         startView = scroller
     }
 
