@@ -356,7 +356,7 @@ class MainActivity : Activity() {
         })
 
         val taskbar = FrameLayout(this).apply {
-            background = rounded(Color.argb(242, 239, 242, 247), 0, Color.argb(90, 255, 255, 255))
+            background = rounded(Color.argb(232, 242, 244, 248), 0, Color.argb(105, 255, 255, 255))
             elevation = dp(22).toFloat()
         }
         val center = LinearLayout(this).apply {
@@ -414,7 +414,7 @@ class MainActivity : Activity() {
         right.addView(timeBox, LinearLayout.LayoutParams(dp(66), dp(48)))
         taskbar.addView(right, FrameLayout.LayoutParams(-2, -1, Gravity.END or Gravity.CENTER_VERTICAL))
 
-        root.addView(taskbar, FrameLayout.LayoutParams(-1, dp(62), Gravity.BOTTOM))
+        root.addView(taskbar, FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM))
         windowLayer = FrameLayout(this)
         root.addView(windowLayer, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
@@ -454,79 +454,109 @@ class MainActivity : Activity() {
             return
         }
         quickPanel?.let { root.removeView(it); quickPanel = null }
-        val ink = Color.rgb(34, 40, 51)
-        val secondary = Color.rgb(91, 99, 112)
+
+        val ink = Color.rgb(30, 35, 43)
+        val secondary = Color.rgb(105, 113, 125)
         val panelView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(20), dp(22), dp(16))
-            background = rounded(Color.argb(248, 244, 246, 250), 22, Color.rgb(218, 223, 232))
-            elevation = dp(30).toFloat()
+            setPadding(dp(24), dp(20), dp(24), dp(16))
+            background = rounded(Color.argb(248, 246, 247, 250), 18, Color.rgb(218, 222, 230))
+            elevation = dp(32).toFloat()
         }
+
         val search = EditText(this).apply {
             hint = "Search for apps, settings, and documents"
             textSize = 14f
             isSingleLine = true
             setTextColor(ink)
-            setHintTextColor(Color.rgb(125, 132, 144))
-            setPadding(dp(16), dp(4), dp(16), dp(4))
-            background = rounded(Color.WHITE, 11, Color.rgb(218, 223, 232))
+            setHintTextColor(Color.rgb(122, 130, 141))
+            setPadding(dp(16), 0, dp(16), 0)
+            background = rounded(Color.WHITE, 8, Color.rgb(215, 220, 228))
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
+            elevation = dp(1).toFloat()
             setOnEditorActionListener { _, _, _ ->
                 showSearch(text.toString())
                 true
             }
         }
-        panelView.addView(search, LinearLayout.LayoutParams(-1, dp(46)))
-        addGap(panelView, 17)
-        val section = LinearLayout(this).apply {
+        panelView.addView(search, LinearLayout.LayoutParams(-1, dp(44)))
+        addGap(panelView, 18)
+
+        val pinnedHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        section.addView(label("Pinned", 16f, ink, true), LinearLayout.LayoutParams(0, dp(32), 1f))
-        val allApps = label("All apps  ›", 12f, Color.rgb(0, 104, 190), true, Gravity.CENTER)
+        pinnedHeader.addView(label("Pinned", 15f, ink, true),
+            LinearLayout.LayoutParams(0, dp(30), 1f))
+        val allApps = label("All apps  ›", 12f, Color.rgb(0, 103, 192), true, Gravity.CENTER)
         allApps.isClickable = true
         allApps.setOnClickListener { showApps() }
-        section.addView(allApps, LinearLayout.LayoutParams(-2, dp(32)))
-        panelView.addView(section)
-        val grid = android.widget.GridLayout(this).apply { columnCount = 4; rowCount = 2 }
+        pinnedHeader.addView(allApps, LinearLayout.LayoutParams(-2, dp(30)))
+        panelView.addView(pinnedHeader)
+
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = 6
+            rowCount = 2
+            useDefaultMargins = false
+        }
+        addStartTile(grid, "▤", "Edge") { openBrowser() }
         addStartTile(grid, "📁", "الملفات") { showExplorer() }
         addStartTile(grid, "⚙", "الإعدادات") { showSettings() }
-        addStartTile(grid, "🌐", "المتصفح") { openBrowser() }
         addStartTile(grid, "▦", "التطبيقات") { showApps() }
         addStartTile(grid, "📝", "ملاحظات") { showNotesWindow() }
-        addStartTile(grid, "🛍", "تثبيت تطبيق") { showInstallerWindow() }
-        panelView.addView(grid, LinearLayout.LayoutParams(-1, dp(166)))
+        addStartTile(grid, "🛍", "المتجر") { openBrowser() }
+        addStartTile(grid, "🌐", "Chrome") { launchAppByName("Chrome") }
+        addStartTile(grid, "✳", "ChatGPT") { openBrowserUrl("https://chatgpt.com") }
+        addStartTile(grid, "▶", "YouTube") { openBrowserUrl("https://youtube.com") }
+        addStartTile(grid, "🖼️", "الصور") { openWindowFilePicker("image/*") }
+        addStartTile(grid, "⬇️", "التنزيلات") { openWindowFilePicker("*/*") }
+        addStartTile(grid, "🎵", "الموسيقى") { openWindowFilePicker("audio/*") }
+        panelView.addView(grid, LinearLayout.LayoutParams(-1, dp(184)))
+
+        addGap(panelView, 10)
+        val divider = View(this).apply { setBackgroundColor(Color.rgb(226, 229, 235)) }
+        panelView.addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
         addGap(panelView, 8)
+
         val recommendedHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         recommendedHeader.addView(label("Recommended", 15f, ink, true),
             LinearLayout.LayoutParams(0, dp(30), 1f))
-        recommendedHeader.addView(label("More  ›", 11f, secondary, false, Gravity.CENTER))
+        val more = label("More  ›", 11f, secondary, false, Gravity.CENTER)
+        more.isClickable = true
+        more.setOnClickListener { showApps() }
+        recommendedHeader.addView(more, LinearLayout.LayoutParams(-2, dp(30)))
         panelView.addView(recommendedHeader)
-        getLaunchableApps().take(3).forEach { info ->
+
+        getLaunchableApps().take(4).forEach { info ->
             panelView.addView(appRow(info) { launchApp(info) })
         }
+
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(8), dp(4), 0)
-            background = rounded(Color.rgb(232, 235, 241), 12)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = rounded(Color.rgb(235, 237, 241), 9)
         }
-        footer.addView(label("●   HyperDroid User", 12f, ink, true),
-            LinearLayout.LayoutParams(0, dp(38), 1f))
-        footer.addView(taskbarButton("⏻", 21f) { showPowerMenu() },
-            LinearLayout.LayoutParams(dp(42), dp(38)))
+        val avatar = label("Z", 14f, Color.WHITE, true, Gravity.CENTER)
+        avatar.background = rounded(Color.rgb(65, 115, 174), 40)
+        footer.addView(avatar, LinearLayout.LayoutParams(dp(30), dp(30)))
+        footer.addView(label("HyperDroid User", 12f, ink, true),
+            LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(10) })
+        footer.addView(taskbarButton("⏻", 19f) { showPowerMenu() },
+            LinearLayout.LayoutParams(dp(38), dp(38)))
         panelView.addView(footer)
-        val w = minOf(dp(500), resources.displayMetrics.widthPixels - dp(24))
-        val h = minOf(dp(570), resources.displayMetrics.heightPixels - dp(92))
-        root.addView(panelView, FrameLayout.LayoutParams(w, h, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-            bottomMargin = dp(72)
-        })
+
+        val width = minOf(dp(620), resources.displayMetrics.widthPixels - dp(28))
+        val height = minOf(dp(650), resources.displayMetrics.heightPixels - dp(96))
+        root.addView(panelView, FrameLayout.LayoutParams(width, height,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(68) })
         panelView.alpha = 0f
-        panelView.translationY = dp(18).toFloat()
-        panelView.animate().alpha(1f).translationY(0f).setDuration(210L)
+        panelView.translationY = dp(16).toFloat()
+        panelView.animate().alpha(1f).translationY(0f).setDuration(190L)
             .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         startPanel = panelView
     }
@@ -535,19 +565,21 @@ class MainActivity : Activity() {
         val tile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(3), dp(5), dp(3), dp(5))
+            setPadding(dp(2), dp(5), dp(2), dp(4))
             isClickable = true
             isFocusable = true
-            background = rounded(Color.TRANSPARENT, 10)
+            background = rounded(Color.TRANSPARENT, 8)
             setOnClickListener { action() }
         }
-        val iconBox = FluentIconView(this, iconKind(name), Color.rgb(0, 103, 192), Color.WHITE)
-        tile.addView(iconBox, LinearLayout.LayoutParams(dp(46), dp(44)).apply { gravity = Gravity.CENTER })
-        tile.addView(label(name, 10f, Color.rgb(43, 49, 60), true, Gravity.CENTER),
-            LinearLayout.LayoutParams(-1, dp(26)))
+        val iconBox = FluentIconView(this, iconKind(name), Color.rgb(35, 91, 151), Color.TRANSPARENT)
+        tile.addView(iconBox, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            gravity = Gravity.CENTER
+        })
+        tile.addView(label(name, 10f, Color.rgb(38, 44, 53), false, Gravity.CENTER),
+            LinearLayout.LayoutParams(-1, dp(25)))
         parent.addView(tile, android.widget.GridLayout.LayoutParams().apply {
             width = 0
-            height = dp(78)
+            height = dp(90)
             columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
         })
     }
@@ -1451,28 +1483,30 @@ class MainActivity : Activity() {
     }
 
     private inner class WindowsLogoView(context: Context) : View(context) {
-        private val panePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val panePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val w = width.toFloat()
-            val h = height.toFloat()
-            if (w <= 0f || h <= 0f) return
-            val gap = w * 0.075f
-            val skew = w * 0.045f
-            val paneW = (w - gap) / 2f
-            val paneH = (h - gap) / 2f
-            val colors = intArrayOf(Color.rgb(0, 174, 239), Color.rgb(0, 120, 215), Color.rgb(0, 92, 190))
+            val side = minOf(width, height).toFloat()
+            if (side <= 0f) return
+            val left = (width - side) / 2f
+            val top = (height - side) / 2f
+            val gap = side * 0.065f
+            val pane = (side - gap) / 2f
+            val right = left + side
+            val bottom = top + side
             val rects = arrayOf(
-                android.graphics.RectF(skew, 0f, paneW, paneH - gap * 0.12f),
-                android.graphics.RectF(paneW + gap, 0f, w - skew * 0.25f, paneH - gap * 0.12f),
-                android.graphics.RectF(0f, paneH + gap, paneW - skew * 0.15f, h),
-                android.graphics.RectF(paneW + gap, paneH + gap, w, h)
+                android.graphics.RectF(left, top, left + pane, top + pane),
+                android.graphics.RectF(left + pane + gap, top, right, top + pane),
+                android.graphics.RectF(left, top + pane + gap, left + pane, bottom),
+                android.graphics.RectF(left + pane + gap, top + pane + gap, right, bottom)
             )
-            rects.forEachIndexed { index, rect ->
-                panePaint.shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-                    colors[index % colors.size], Color.rgb(0, 100, 205), Shader.TileMode.CLAMP)
-                canvas.drawRoundRect(rect, w * 0.012f, w * 0.012f, panePaint)
-            }
+            panePaint.shader = LinearGradient(
+                left, top, right, bottom,
+                Color.rgb(0, 174, 239), Color.rgb(0, 103, 192), Shader.TileMode.CLAMP
+            )
+            val radius = side * 0.012f
+            rects.forEach { canvas.drawRoundRect(it, radius, radius, panePaint) }
             panePaint.shader = null
         }
     }
