@@ -143,13 +143,14 @@ class MainActivity : Activity() {
             "Tips" -> Triple("●", Color.rgb(0, 151, 190), Color.TRANSPARENT)
             "PC Health Check" -> Triple("♥", Color.rgb(0, 155, 190), Color.TRANSPARENT)
             "Recycle Bin" -> Triple("♻", Color.rgb(0, 130, 190), Color.TRANSPARENT)
+            "User" -> Triple("👤", Color.WHITE, Color.rgb(123, 139, 158))
             else -> Triple("▦", blue, Color.TRANSPARENT)
         }
         val box = FrameLayout(this).apply {
-            if (spec.third != Color.TRANSPARENT) background = shape(spec.third, 5)
+            if (spec.third != Color.TRANSPARENT) background = shape(spec.third, if (name == "User") size / 2 else 5)
             layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
         }
-        box.addView(label(spec.first, if (name == "Paint" || name == "File Explorer") 24f else 27f, spec.second, true).apply {
+        box.addView(label(spec.first, when (name) { "Paint", "File Explorer" -> 24f; "User" -> 20f; else -> 27f }, spec.second, true).apply {
             gravity = Gravity.CENTER
         }, FrameLayout.LayoutParams(-1, -1))
         return box
