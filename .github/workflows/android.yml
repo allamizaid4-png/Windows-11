@@ -27,6 +27,14 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      - name: Download Windows 11 Bloom wallpapers
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          curl -fL --retry 3 --retry-delay 2 "https://www.windowslatest.com/wp-content/uploads/2024/05/Bloom-wallpaper-Light.jpg" -o app/src/main/res/drawable-nodpi/bloom_login.jpg
+          curl -fL --retry 3 --retry-delay 2 "https://msftstories.thesourcemediaassets.com/sites/41/2021/10/Windows-11-Bloom-Screensaver-Light-800x533-1-768x512-1.jpg" -o app/src/main/res/drawable-nodpi/bloom_desktop.jpg
+          test -s app/src/main/res/drawable-nodpi/bloom_login.jpg
+          test -s app/src/main/res/drawable-nodpi/bloom_desktop.jpg
+
       - name: Build debug APK
         id: build
         run: gradle --no-daemon assembleDebug
@@ -68,8 +76,8 @@ jobs:
             sleep 1
             adb shell input swipe 768 900 768 220 450
             sleep 2
-            adb shell screencap -p /sdcard/hyperdroid-lock.png
-            adb pull /sdcard/hyperdroid-lock.png hyperdroid-lock.png
+            adb shell screencap -p /sdcard/hyperdroid-signin.png
+            adb pull /sdcard/hyperdroid-signin.png hyperdroid-signin.png
             adb shell input tap 768 410
             sleep 3
             adb shell screencap -p /sdcard/hyperdroid-desktop.png
@@ -84,7 +92,7 @@ jobs:
             grep -q 'Recommended' hierarchy-start.xml
             adb logcat -d -s AndroidRuntime:E > emulator-logcat.txt
             ! grep -q "FATAL EXCEPTION" emulator-logcat.txt
-            test -s hyperdroid-lock.png
+            test -s hyperdroid-signin.png
             test -s hyperdroid-desktop.png
             test -s hyperdroid-start.png
 
@@ -95,7 +103,7 @@ jobs:
           name: HyperDroid-emulator-test
           path: |
             hyperdroid-emulator.png
-            hyperdroid-lock.png
+            hyperdroid-signin.png
             hyperdroid-desktop.png
             hyperdroid-start.png
             hierarchy-signin.xml
