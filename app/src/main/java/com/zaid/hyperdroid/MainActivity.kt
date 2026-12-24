@@ -111,7 +111,8 @@ class MainActivity : Activity() {
     }
 
     private fun iconKind(value: String): String = when {
-        value.contains("كمبيوتر") || value.contains("Computer") || value == "▣" -> "pc"
+        value.contains("كمبيوتر") || value.contains("Computer") -> "pc"
+        value == "▣" || value.contains("تطبيقات") -> "apps"
         value.contains("ملف") || value.contains("Folder") || value == "📁" -> "folder"
         value.contains("Chrome") || value.contains("متصفح") || value == "🌐" -> "globe"
         value.contains("تطبيق") || value == "▦" -> "apps"
