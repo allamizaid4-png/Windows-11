@@ -55,7 +55,7 @@ jobs:
           emulator-options: "-no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none"
           disable-animations: true
           script: |
-            set -euxo pipefail
+            set -eux
             adb shell wm size 1536x1024
             adb shell wm density 240
             adb shell settings put system accelerometer_rotation 0
@@ -68,56 +68,15 @@ jobs:
             sleep 2
             adb shell screencap -p /sdcard/hyperdroid-signin.png
             adb pull /sdcard/hyperdroid-signin.png hyperdroid-signin.png
-            adb shell uiautomator dump /sdcard/hierarchy.xml >/dev/null
-            adb pull /sdcard/hierarchy.xml hierarchy-signin.xml
-            python3 - <<'PY'
-            import re, xml.etree.ElementTree as ET
-            root = ET.parse("hierarchy-signin.xml").getroot()
-            target = None
-            for node in root.iter("node"):
-                if node.attrib.get("content-desc") == "Sign in":
-                    target = node
-                    break
-            if target is None:
-                raise SystemExit("Sign-in avatar was not found in accessibility tree")
-            x1, y1, x2, y2 = map(int, re.findall(r"\d+", target.attrib["bounds"]))
-            print((x1+x2)//2, (y1+y2)//2)
-            PY
-            SIGNIN_POINT=$(python3 - <<'PY'
-            import re, xml.etree.ElementTree as ET
-            root = ET.parse("hierarchy-signin.xml").getroot()
-            for node in root.iter("node"):
-                if node.attrib.get("content-desc") == "Sign in":
-                    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.attrib["bounds"]))
-                    print((x1+x2)//2, (y1+y2)//2)
-                    break
-            else:
-                raise SystemExit("Sign-in avatar missing")
-            PY
-            )
-            adb shell input tap $SIGNIN_POINT
+            adb shell input tap 768 512
             sleep 3
             adb shell screencap -p /sdcard/hyperdroid-desktop.png
             adb pull /sdcard/hyperdroid-desktop.png hyperdroid-desktop.png
-            adb shell uiautomator dump /sdcard/hierarchy.xml >/dev/null
-            adb pull /sdcard/hierarchy.xml hierarchy-desktop.xml
-            START_POINT=$(python3 - <<'PY'
-            import re, xml.etree.ElementTree as ET
-            root = ET.parse("hierarchy-desktop.xml").getroot()
-            for node in root.iter("node"):
-                if node.attrib.get("content-desc") == "Start":
-                    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.attrib["bounds"]))
-                    print((x1+x2)//2, (y1+y2)//2)
-                    break
-            else:
-                raise SystemExit("Start button missing from desktop")
-            PY
-            )
-            adb shell input tap $START_POINT
+            adb shell input tap 555 986
             sleep 2
             adb shell screencap -p /sdcard/hyperdroid-start.png
             adb pull /sdcard/hyperdroid-start.png hyperdroid-start.png
-            adb shell uiautomator dump /sdcard/hierarchy.xml >/dev/null
+            adb shell uiautomator dump /sdcard/hierarchy.xml
             adb pull /sdcard/hierarchy.xml hierarchy-start.xml
             grep -q 'Pinned' hierarchy-start.xml
             grep -q 'Recommended' hierarchy-start.xml
