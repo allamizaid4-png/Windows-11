@@ -114,7 +114,7 @@ class MainActivity : Activity() {
         value.contains("كمبيوتر") || value.contains("Computer") -> "pc"
         value == "▣" || value.contains("تطبيقات") -> "apps"
         value.contains("ملف") || value.contains("Folder") || value == "📁" -> "folder"
-        value.contains("Chrome") || value.contains("متصفح") || value == "🌐" -> "globe"
+        value.contains("Chrome") || value.contains("Edge") || value.contains("متصفح") || value == "🌐" -> "globe"
         value.contains("تطبيق") || value == "▦" -> "apps"
         value.contains("إعداد") || value == "⚙" -> "settings"
         value.contains("ملاحظ") || value == "📝" -> "note"
@@ -124,10 +124,10 @@ class MainActivity : Activity() {
         value.contains("موسيقى") || value == "🎵" -> "music"
         value.contains("فيديو") || value == "🎬" -> "video"
         value.contains("مستند") || value == "📄" -> "document"
-        value.contains("بلوتوث") || value == "ᛒ" -> "bluetooth"
-        value.contains("إنترنت") || value == "⇅" -> "wifi"
+        value.contains("بلوتوث") || value.contains("Bluetooth") || value == "ᛒ" -> "bluetooth"
+        value.contains("إنترنت") || value.contains("Wi-Fi") || value == "⇅" -> "wifi"
         value.contains("حساب") || value == "👤" -> "user"
-        value.contains("خصوص") || value == "🛡" -> "shield"
+        value.contains("خصوص") || value.contains("Accessibility") || value == "🛡" -> "shield"
         else -> "apps"
     }
 
@@ -585,87 +585,110 @@ class MainActivity : Activity() {
     }
 
     private fun toggleQuickSettings() {
-            val root = desktopRoot ?: return
-            if (quickPanel != null) {
-                root.removeView(quickPanel)
-                quickPanel = null
-                return
-            }
-            startPanel?.let { root.removeView(it); startPanel = null }
-            val panel = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(15), dp(15), dp(15), dp(12))
-                background = rounded(Color.argb(246, 30, 34, 40), 18, Color.argb(55, 255, 255, 255))
-                elevation = dp(30).toFloat()
-            }
-            val grid = android.widget.GridLayout(this).apply { columnCount = 3 }
-            addQuickTile(grid, "ᛒ", "بلوتوث") { openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
-            addQuickTile(grid, "⇅", "الإنترنت") { openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
-            addQuickTile(grid, "♧", "إمكانية الوصول") { openSystemSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
-            addQuickTile(grid, "☾", "السمة") { showPersonalization() }
-            addQuickTile(grid, "⇧", "مشاركة قريبة") { openSystemSettings(Settings.ACTION_SETTINGS) }
-            addQuickTile(grid, "⌁", "وضع التركيز") { openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS) }
-            panel.addView(grid, LinearLayout.LayoutParams(-1, dp(190)))
-            addGap(panel, 8)
-            val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val volumeRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val seek = SeekBar(this).apply {
-                max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                progress = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
-                        if (fromUser) audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0)
-                    }
-                    override fun onStartTrackingTouch(bar: SeekBar?) {}
-                    override fun onStopTrackingTouch(bar: SeekBar?) {}
-                })
-            }
-            volumeRow.addView(seek, LinearLayout.LayoutParams(0, dp(42), 1f))
-            volumeRow.addView(label("🔊", 20f, Color.WHITE, false, Gravity.CENTER), LinearLayout.LayoutParams(dp(38), dp(42)))
-            panel.addView(volumeRow)
-            val footer = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            footer.addView(taskbarButton("⚙", 21f) { showSettings() }, LinearLayout.LayoutParams(dp(42), dp(42)))
-            footer.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-            footer.addView(label(batteryPercentage().toString() + "%  ▣", 13f, Color.WHITE, false, Gravity.CENTER))
-            panel.addView(footer)
-            val width = minOf(dp(390), resources.displayMetrics.widthPixels - dp(20))
-            root.addView(panel, FrameLayout.LayoutParams(width, dp(330), Gravity.BOTTOM or Gravity.START).apply {
-                leftMargin = dp(8)
-                bottomMargin = dp(68)
-            })
-            panel.alpha = 0f
-            panel.translationY = dp(14).toFloat()
-            panel.animate().alpha(1f).translationY(0f).setDuration(170L)
-                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-            quickPanel = panel
+        val root = desktopRoot ?: return
+        if (quickPanel != null) {
+            root.removeView(quickPanel)
+            quickPanel = null
+            return
         }
-    
-        private fun addQuickTile(parent: android.widget.GridLayout, icon: String, title: String, action: () -> Unit) {
-            val tile = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(4), dp(7), dp(4), dp(5))
-                background = rounded(Color.rgb(48, 53, 60), 11)
-                isClickable = true
-                setOnClickListener { action() }
-            }
-            tile.addView(label(icon, 22f, Color.WHITE, false, Gravity.CENTER), LinearLayout.LayoutParams(-1, dp(34)))
-            tile.addView(label(title, 10f, Color.WHITE, false, Gravity.CENTER), LinearLayout.LayoutParams(-1, dp(22)))
-            parent.addView(tile, android.widget.GridLayout.LayoutParams().apply {
-                width = 0
-                height = dp(83)
-                columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
-                setMargins(dp(3), dp(3), dp(3), dp(3))
+        startPanel?.let { root.removeView(it); startPanel = null }
+
+        val ink = Color.rgb(31, 37, 46)
+        val mutedInk = Color.rgb(104, 113, 126)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(12))
+            background = rounded(Color.argb(249, 247, 248, 251), 16, Color.rgb(218, 223, 231))
+            elevation = dp(30).toFloat()
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(label("Quick settings", 15f, ink, true),
+            LinearLayout.LayoutParams(0, dp(32), 1f))
+        val settings = label("⚙", 19f, ink, false, Gravity.CENTER)
+        settings.isClickable = true
+        settings.setOnClickListener { showSettings() }
+        header.addView(settings, LinearLayout.LayoutParams(dp(36), dp(32)))
+        panel.addView(header)
+
+        val grid = android.widget.GridLayout(this).apply { columnCount = 3 }
+        addQuickTile(grid, "ᛒ", "Bluetooth") { openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
+        addQuickTile(grid, "⇅", "Wi-Fi") { openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
+        addQuickTile(grid, "♧", "Accessibility") { openSystemSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+        addQuickTile(grid, "☾", "Night light") { openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS) }
+        addQuickTile(grid, "⌁", "Focus") { openSystemSettings(Settings.ACTION_SETTINGS) }
+        addQuickTile(grid, "▣", "Battery saver") { openSystemSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS) }
+        panel.addView(grid, LinearLayout.LayoutParams(-1, dp(172)))
+        addGap(panel, 8)
+
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val volumeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        volumeRow.addView(FluentIconView(this, "apps", ink, Color.TRANSPARENT),
+            LinearLayout.LayoutParams(dp(28), dp(30)))
+        val seek = SeekBar(this).apply {
+            max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            progress = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                    if (fromUser) audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
             })
         }
-    
-        private fun batteryPercentage(): Int {
+        volumeRow.addView(seek, LinearLayout.LayoutParams(0, dp(38), 1f))
+        panel.addView(volumeRow)
+
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        footer.addView(label("Battery", 11f, mutedInk))
+        footer.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        footer.addView(label(batteryPercentage().toString() + "%", 12f, ink, true))
+        panel.addView(footer)
+
+        val width = minOf(dp(390), resources.displayMetrics.widthPixels - dp(20))
+        root.addView(panel, FrameLayout.LayoutParams(width, dp(300),
+            Gravity.BOTTOM or Gravity.END).apply {
+            marginEnd = dp(8)
+            bottomMargin = dp(68)
+        })
+        panel.alpha = 0f
+        panel.translationY = dp(12).toFloat()
+        panel.animate().alpha(1f).translationY(0f).setDuration(170L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        quickPanel = panel
+    }
+
+    private fun addQuickTile(parent: android.widget.GridLayout, icon: String, title: String, action: () -> Unit) {
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(7), dp(5), dp(7))
+            background = rounded(Color.WHITE, 9, Color.rgb(224, 228, 235))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+        tile.addView(FluentIconView(this, iconKind(title), Color.rgb(0, 103, 192), Color.TRANSPARENT),
+            LinearLayout.LayoutParams(dp(24), dp(24)))
+        tile.addView(label(title, 10f, Color.rgb(39, 46, 57), true),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(5) })
+        parent.addView(tile, android.widget.GridLayout.LayoutParams().apply {
+            width = 0
+            height = dp(64)
+            columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+            setMargins(dp(3), dp(3), dp(3), dp(3))
+        })
+    }
+
+    private fun batteryPercentage(): Int {
             val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
