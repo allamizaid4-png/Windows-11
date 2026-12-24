@@ -364,6 +364,7 @@ class MainActivity : Activity() {
         apps.forEachIndexed { index, pair ->
             val name = pair.first
             val cell = vertical(5).apply {
+                tag = name
                 gravity = Gravity.CENTER
                 isClickable = true
                 setOnClickListener {
@@ -385,6 +386,18 @@ class MainActivity : Activity() {
             })
         }
         panel.addView(grid)
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString()?.trim()?.lowercase().orEmpty()
+                for (i in 0 until grid.childCount) {
+                    val cell = grid.getChildAt(i)
+                    val label = cell.tag?.toString()?.lowercase().orEmpty()
+                    cell.visibility = if (query.isEmpty() || label.contains(query)) View.VISIBLE else View.GONE
+                }
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
         gap(panel, 7)
         panel.addView(View(this).apply { setBackgroundColor(Color.rgb(226, 230, 237)) },
             LinearLayout.LayoutParams(-1, d(1)))
@@ -496,7 +509,6 @@ class MainActivity : Activity() {
         val minimize = text("—", 16f, muted).apply {
             gravity = Gravity.CENTER
             isClickable = true
-            setOnClickListener { win.visibility = View.GONE }
         }
         val maximize = text("□", 15f, muted).apply {
             gravity = Gravity.CENTER
@@ -510,14 +522,36 @@ class MainActivity : Activity() {
             setOnClickListener { (win.parent as? android.view.ViewGroup)?.removeView(win) }
         }, LinearLayout.LayoutParams(d(38), d(46)))
         win.addView(titlebar)
-        win.addView(View(this).apply { setBackgroundColor(Color.rgb(232, 235, 241)) },
-            LinearLayout.LayoutParams(-1, d(1)))
+        val divider = View(this).apply { setBackgroundColor(Color.rgb(232, 235, 241)) }
+        win.addView(divider, LinearLayout.LayoutParams(-1, d(1)))
         win.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
         val w = minOf((resources.displayMetrics.widthPixels * widthRatio).toInt(), d(980))
         val h = minOf((resources.displayMetrics.heightPixels * .80f).toInt(), d(780))
         val lp = FrameLayout.LayoutParams(w, h, Gravity.CENTER)
         overlay?.addView(win, lp)
         var maximized = false
+        var minimized = false
+        minimize.setOnClickListener {
+            val p = win.layoutParams as FrameLayout.LayoutParams
+            if (!minimized) {
+                p.width = d(250); p.height = d(46)
+                p.gravity = Gravity.BOTTOM or Gravity.START
+                p.leftMargin = d(12); p.bottomMargin = d(62)
+                p.topMargin = 0; p.rightMargin = 0
+                body.visibility = View.GONE
+                divider.visibility = View.GONE
+                minimize.text = "□"
+                minimized = true
+            } else {
+                p.width = w; p.height = h; p.gravity = Gravity.CENTER
+                p.setMargins(0, 0, 0, 0)
+                body.visibility = View.VISIBLE
+                divider.visibility = View.VISIBLE
+                minimize.text = "—"
+                minimized = false
+            }
+            win.layoutParams = p
+        }
         maximize.setOnClickListener {
             maximized = !maximized
             val p = win.layoutParams as FrameLayout.LayoutParams
