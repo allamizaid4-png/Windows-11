@@ -448,7 +448,7 @@ class MainActivity : Activity() {
         titlebar.addView(text("×", 19f, ink).apply {
             gravity = Gravity.CENTER
             isClickable = true
-            setOnClickListener { overlay?.removeView(win) }
+            setOnClickListener { (win.parent as? android.view.ViewGroup)?.removeView(win) }
         }, LinearLayout.LayoutParams(d(38), d(46)))
         win.addView(titlebar)
         win.addView(View(this).apply { setBackgroundColor(Color.rgb(232, 235, 241)) },
