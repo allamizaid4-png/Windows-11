@@ -57,8 +57,8 @@ class MainActivity : Activity() {
     private val clockTick = object : Runnable {
         override fun run() {
             val now = Date()
-            clockView?.text = SimpleDateFormat("h:mm", Locale.getDefault()).format(now)
-            dateView?.text = SimpleDateFormat("d MMM", Locale.getDefault()).format(now)
+            clockView?.text = SimpleDateFormat("h:mm a", Locale.getDefault()).format(now)
+            dateView?.text = SimpleDateFormat("M/d/yyyy", Locale.getDefault()).format(now)
             handler.postDelayed(this, 1000)
         }
     }
@@ -122,6 +122,39 @@ class MainActivity : Activity() {
         return tile
     }
 
+    private fun appIcon(name: String, size: Int = 40): View {
+        val spec = when (name) {
+            "Microsoft Edge" -> Triple("e", Color.rgb(0, 145, 190), Color.TRANSPARENT)
+            "Word" -> Triple("W", Color.WHITE, Color.rgb(35, 104, 190))
+            "Excel" -> Triple("X", Color.WHITE, Color.rgb(24, 132, 83))
+            "PowerPoint" -> Triple("P", Color.WHITE, Color.rgb(204, 77, 38))
+            "Mail" -> Triple("✉", Color.rgb(0, 110, 190), Color.TRANSPARENT)
+            "Calendar" -> Triple("▦", Color.rgb(0, 125, 190), Color.TRANSPARENT)
+            "Microsoft Store" -> Triple("▦", Color.WHITE, Color.rgb(30, 89, 155))
+            "Photos" -> Triple("◉", Color.rgb(35, 140, 205), Color.TRANSPARENT)
+            "Settings" -> Triple("⚙", Color.rgb(105, 115, 125), Color.TRANSPARENT)
+            "OneNote 2016" -> Triple("N", Color.WHITE, Color.rgb(122, 65, 142))
+            "Calculator" -> Triple("▦", Color.rgb(88, 105, 118), Color.TRANSPARENT)
+            "Alarms & Clock" -> Triple("◷", Color.rgb(92, 107, 120), Color.TRANSPARENT)
+            "Notepad" -> Triple("▤", Color.rgb(0, 133, 165), Color.TRANSPARENT)
+            "Paint" -> Triple("🎨", Color.rgb(40, 125, 190), Color.TRANSPARENT)
+            "File Explorer" -> Triple("📁", Color.rgb(218, 160, 28), Color.TRANSPARENT)
+            "Movies & TV" -> Triple("▶", Color.WHITE, Color.rgb(35, 126, 193))
+            "Tips" -> Triple("●", Color.rgb(0, 151, 190), Color.TRANSPARENT)
+            "PC Health Check" -> Triple("♥", Color.rgb(0, 155, 190), Color.TRANSPARENT)
+            "Recycle Bin" -> Triple("♻", Color.rgb(0, 130, 190), Color.TRANSPARENT)
+            else -> Triple("▦", blue, Color.TRANSPARENT)
+        }
+        val box = FrameLayout(this).apply {
+            if (spec.third != Color.TRANSPARENT) background = shape(spec.third, 5)
+            layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
+        }
+        box.addView(label(spec.first, if (name == "Paint" || name == "File Explorer") 24f else 27f, spec.second, true).apply {
+            gravity = Gravity.CENTER
+        }, FrameLayout.LayoutParams(-1, -1))
+        return box
+    }
+
     private fun showBoot() {
         state = "boot"
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
@@ -146,7 +179,7 @@ class MainActivity : Activity() {
         state = "lock"
         immersive()
         val frame = FrameLayout(this)
-        frame.addView(Bloom(this))
+        frame.addView(Bloom(this, vivid = true))
         frame.addView(View(this).apply { setBackgroundColor(Color.argb(45, 3, 12, 32)) })
         val info = column().apply { setPadding(dp(58), dp(68), 0, 0) }
         val time = label("", 68f, Color.WHITE)
@@ -185,100 +218,163 @@ class MainActivity : Activity() {
     private fun showSignIn() {
         state = "signin"
         immersive()
-        val frame = FrameLayout(this).apply { addView(Bloom(this@MainActivity)) }
-        frame.addView(View(this).apply { setBackgroundColor(Color.argb(100, 3, 12, 32)) })
-        val center = column(14).apply { gravity = Gravity.CENTER }
-        center.addView(label("●", 48f, Color.WHITE, true).apply {
+        val frame = FrameLayout(this)
+        frame.addView(Bloom(this, vivid = true))
+        frame.addView(View(this).apply { setBackgroundColor(Color.argb(34, 3, 12, 32)) })
+
+        val center = column().apply {
             gravity = Gravity.CENTER
-            background = shape(Color.argb(90, 220, 235, 255), 60)
-        }, LinearLayout.LayoutParams(dp(100), dp(100)).apply { gravity = Gravity.CENTER; bottomMargin = dp(14) })
-        center.addView(label(prefs.getString("user_name", "Local user") ?: "Local user", 23f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-        center.addView(label("Welcome", 13f, Color.rgb(235, 241, 250)).apply { gravity = Gravity.CENTER })
-        center.addView(action("Sign in  →", { showDesktop() }, true),
-            LinearLayout.LayoutParams(dp(150), dp(44)).apply { gravity = Gravity.CENTER; topMargin = dp(22) })
-        frame.addView(center, FrameLayout.LayoutParams(-1, -1))
-        val footer = row().apply {
-            gravity = Gravity.END
-            setPadding(0, 0, dp(20), 0)
-            addView(label("Network", 12f, Color.WHITE).apply { setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { androidSettings(Settings.ACTION_WIFI_SETTINGS) } })
-            addView(label("Accessibility", 12f, Color.WHITE).apply { setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { androidSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) } })
-            addView(label("Power", 12f, Color.WHITE).apply { setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { powerMenu() } })
+            setPadding(dp(12), dp(16), dp(12), dp(16))
         }
-        frame.addView(footer, FrameLayout.LayoutParams(-1, dp(54), Gravity.BOTTOM))
+        val avatar = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(70, 232, 245, 255))
+                setStroke(dp(2), Color.argb(235, 255, 255, 255))
+            }
+            elevation = dp(10).toFloat()
+            contentDescription = "Sign in"
+            isClickable = true
+            setOnClickListener { showDesktop() }
+        }
+        avatar.addView(label("👤", 54f, Color.WHITE).apply { gravity = Gravity.CENTER },
+            FrameLayout.LayoutParams(-1, -1))
+        center.addView(avatar, LinearLayout.LayoutParams(dp(126), dp(126)).apply {
+            gravity = Gravity.CENTER
+            bottomMargin = dp(16)
+        })
+        center.addView(label(prefs.getString("user_name", "Amanda Brady") ?: "Amanda Brady", 21f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            setShadowLayer(3f, 0f, dp(1).toFloat(), Color.argb(120, 0, 0, 0))
+        })
+        center.addView(label("●", 17f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(9), 0, dp(4))
+        })
+        center.addView(label("Looking for you", 13f, Color.WHITE).apply { gravity = Gravity.CENTER })
+        center.addView(label("Sign-in options", 12f, Color.rgb(238, 244, 252)).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(15), 0, dp(8))
+        })
+        val options = row().apply { gravity = Gravity.CENTER }
+        listOf("▦", "☺", "◉").forEachIndexed { index, symbol ->
+            val option = label(symbol, 24f, Color.WHITE, true).apply {
+                gravity = Gravity.CENTER
+                background = shape(Color.argb(72, 255, 255, 255), 7, Color.argb(120, 255, 255, 255))
+                contentDescription = when (index) { 0 -> "PIN sign in"; 1 -> "Face sign in"; else -> "Fingerprint sign in" }
+                setOnClickListener { showDesktop() }
+            }
+            options.addView(option, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                marginStart = dp(5); marginEnd = dp(5)
+            })
+        }
+        center.addView(options)
+        frame.addView(center, FrameLayout.LayoutParams(-1, -1))
+
+        val footer = row().apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(0, 0, dp(22), dp(8))
+            addView(label("◉", 17f, Color.WHITE).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                contentDescription = "Network"
+                setOnClickListener { androidSettings(Settings.ACTION_WIFI_SETTINGS) }
+            })
+            addView(label("♿", 17f, Color.WHITE).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setOnClickListener { androidSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+            })
+            addView(label("⏻", 17f, Color.WHITE).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setOnClickListener { powerMenu() }
+            })
+        }
+        frame.addView(footer, FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM))
+        frame.setOnClickListener { showDesktop() }
         setContentView(frame)
     }
 
-    private fun showDesktop() {
+        private fun showDesktop() {
         state = "desktop"
         immersive()
         startView = null
         quickView = null
         val frame = FrameLayout(this)
         desktop = frame
-        frame.addView(Bloom(this))
-        val shortcuts = column(8)
-        val desktopItems = listOf(
-            Triple("This PC", "▣", Color.rgb(0, 120, 190)),
-            Triple("Recycle Bin", "▤", Color.rgb(65, 145, 210)),
-            Triple("Microsoft Edge", "◉", Color.rgb(0, 145, 170)),
-            Triple("Settings", "⚙", muted)
-        )
-        desktopItems.forEach { item ->
-            val cell = column(3).apply {
-                gravity = Gravity.CENTER
-                isClickable = true
-                setOnClickListener {
-                    when (item.first) {
-                        "This PC" -> openExplorer()
-                        "Recycle Bin" -> recycleBin()
-                        "Microsoft Edge" -> openBrowser()
-                        else -> settingsWindow()
-                    }
-                }
-            }
-            cell.addView(icon(item.second, item.third, 42), LinearLayout.LayoutParams(dp(42), dp(42)).apply { gravity = Gravity.CENTER })
-            cell.addView(label(item.first, 10f, Color.WHITE, true).apply {
-                gravity = Gravity.CENTER
-                setShadowLayer(3f, 1f, 1f, Color.BLACK)
-            })
-            shortcuts.addView(cell, LinearLayout.LayoutParams(dp(90), dp(78)))
+        frame.addView(Bloom(this, vivid = false))
+
+        val recycle = column(3).apply {
+            gravity = Gravity.CENTER
+            isClickable = true
+            contentDescription = "Recycle Bin"
+            setOnClickListener { recycleBin() }
         }
-        frame.addView(shortcuts, FrameLayout.LayoutParams(dp(104), -2, Gravity.TOP or Gravity.START).apply {
-            topMargin = dp(12); marginStart = dp(8)
+        recycle.addView(appIcon("Recycle Bin", 44), LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+            gravity = Gravity.CENTER
         })
+        recycle.addView(label("Recycle Bin", 10f, Color.WHITE).apply {
+            gravity = Gravity.CENTER
+            setShadowLayer(3f, 1f, 1f, Color.BLACK)
+        })
+        frame.addView(recycle, FrameLayout.LayoutParams(dp(92), dp(78), Gravity.TOP or Gravity.START).apply {
+            topMargin = dp(8); marginStart = dp(7)
+        })
+
         val taskbar = FrameLayout(this).apply {
-            background = shape(Color.argb(242, 247, 249, 253), 0, Color.argb(220, 255, 255, 255))
+            background = shape(Color.argb(238, 242, 246, 252), 0, Color.argb(220, 255, 255, 255))
             elevation = dp(22).toFloat()
         }
         val centered = row().apply { gravity = Gravity.CENTER }
-        centered.addView(WinLogo(this), LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(7) })
-        centered.getChildAt(0).setOnClickListener { toggleStart() }
-        centered.addView(label("⌕  Search", 12f, Color.rgb(68, 76, 88)).apply {
-            background = shape(Color.WHITE, 9, line); setPadding(dp(12), 0, dp(12), 0)
+        val start = WinLogo(this).apply {
+            contentDescription = "Start"
+            isClickable = true
+            setOnClickListener { toggleStart() }
+        }
+        centered.addView(start, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginEnd = dp(7) })
+        centered.addView(label("⌕", 27f, Color.rgb(38, 47, 59)).apply {
+            gravity = Gravity.CENTER
+            contentDescription = "Search"
             setOnClickListener { searchDialog() }
-        }, LinearLayout.LayoutParams(dp(130), dp(34)).apply { marginEnd = dp(6) })
-        val pins = listOf(
-            Triple("▦", blue, { appsWindow() }),
-            Triple("▣", Color.rgb(20, 132, 194), { openExplorer() }),
-            Triple("◉", Color.rgb(0, 145, 170), { openBrowser() }),
-            Triple("▤", Color.rgb(50, 120, 190), { notesWindow() }),
-            Triple("⚙", muted, { settingsWindow() })
+        }, LinearLayout.LayoutParams(dp(34), dp(38)).apply { marginEnd = dp(4) })
+        centered.addView(label("▣", 23f, Color.rgb(67, 88, 109)).apply {
+            gravity = Gravity.CENTER
+            contentDescription = "Task view"
+        }, LinearLayout.LayoutParams(dp(33), dp(38)).apply { marginEnd = dp(3) })
+
+        val taskPins = listOf(
+            Triple("e", Color.rgb(0, 143, 189), { openBrowser() }),
+            Triple("📁", Color.rgb(218, 160, 28), { openExplorer() }),
+            Triple("▦", Color.rgb(35, 102, 175), { appsWindow() }),
+            Triple("✉", Color.rgb(0, 110, 190), { launchAndroidApp("Calendar") }),
+            Triple("⚙", Color.rgb(105, 115, 125), { settingsWindow() })
         )
-        pins.forEach { p ->
-            centered.addView(icon(p.first, p.second, 32).apply { setOnClickListener { p.third() } },
-                LinearLayout.LayoutParams(dp(36), dp(38)).apply { marginStart = dp(2); marginEnd = dp(2) })
+        taskPins.forEach { pin ->
+            centered.addView(label(pin.first, 22f, pin.second, true).apply {
+                gravity = Gravity.CENTER
+                setOnClickListener { pin.third() }
+            }, LinearLayout.LayoutParams(dp(36), dp(38)).apply {
+                marginStart = dp(2); marginEnd = dp(2)
+            })
         }
         taskbar.addView(centered, FrameLayout.LayoutParams(-2, -1, Gravity.CENTER))
-        val tray = row().apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(10), 0) }
-        tray.addView(label("⌃  ◖  ◉", 13f, ink).apply { gravity = Gravity.CENTER; setOnClickListener { toggleQuick() } },
-            LinearLayout.LayoutParams(dp(55), dp(42)))
+
+        val tray = row().apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0) }
+        tray.addView(label("⌃  ◉  ◖", 13f, ink).apply {
+            gravity = Gravity.CENTER
+            contentDescription = "Quick settings"
+            setOnClickListener { toggleQuick() }
+        }, LinearLayout.LayoutParams(dp(62), dp(44)))
         val timeBox = column().apply { gravity = Gravity.CENTER }
         clockView = label("", 11f, ink).apply { gravity = Gravity.CENTER }
         dateView = label("", 9f, muted).apply { gravity = Gravity.CENTER }
-        timeBox.addView(clockView); timeBox.addView(dateView)
-        tray.addView(timeBox, LinearLayout.LayoutParams(dp(62), dp(44)))
+        timeBox.addView(clockView)
+        timeBox.addView(dateView)
+        tray.addView(timeBox, LinearLayout.LayoutParams(dp(76), dp(44)))
         taskbar.addView(tray, FrameLayout.LayoutParams(-2, -1, Gravity.END))
-        frame.addView(taskbar, FrameLayout.LayoutParams(-1, dp(52), Gravity.BOTTOM))
+
+        frame.addView(taskbar, FrameLayout.LayoutParams(-1, dp(50), Gravity.BOTTOM))
         layer = FrameLayout(this)
         frame.addView(layer, FrameLayout.LayoutParams(-1, -1))
         setContentView(frame)
@@ -286,82 +382,146 @@ class MainActivity : Activity() {
         handler.post(clockTick)
     }
 
-    private fun toggleStart() {
+        private fun toggleStart() {
         startView?.let { layer?.removeView(it); startView = null; return }
         closeQuick()
-        val panel = column(18).apply {
-            background = shape(Color.argb(250, 247, 249, 253), 20, Color.rgb(255, 255, 255))
-            elevation = dp(30).toFloat()
+
+        val content = column(22).apply {
+            background = shape(Color.argb(248, 246, 248, 253), 9, Color.argb(225, 255, 255, 255))
         }
-        val search = EditText(this).apply {
-            hint = "Search for apps, settings, and documents"
-            textSize = 13f
-            isSingleLine = true
-            setTextColor(ink); setHintTextColor(muted)
-            setPadding(dp(14), 0, dp(14), 0)
-            background = shape(Color.WHITE, 8, line)
-        }
-        panel.addView(search, LinearLayout.LayoutParams(-1, dp(42)))
-        val heading = row()
-        heading.addView(label("Pinned", 16f, ink, true), LinearLayout.LayoutParams(0, dp(45), 1f))
+
+        val heading = row().apply { gravity = Gravity.CENTER_VERTICAL }
+        heading.addView(label("Pinned", 15f, ink, true), LinearLayout.LayoutParams(0, dp(40), 1f))
         heading.addView(action("All apps  ›", { appsWindow(); toggleStart() }))
-        panel.addView(heading)
-        val grid = GridLayout(this).apply { columnCount = 4; useDefaultMargins = false }
-        val items = listOf(
-            "Edge" to "◉", "Mail" to "✉", "Photos" to "▧", "Settings" to "⚙",
-            "Explorer" to "▣", "Store" to "▤", "Calendar" to "▦", "Clock" to "◷",
-            "Notepad" to "▤", "Terminal" to ">_", "Camera" to "◎", "Calculator" to "＋"
+        content.addView(heading)
+
+        val pinned = listOf(
+            "Microsoft Edge", "Word", "Excel", "PowerPoint", "Mail", "Calendar",
+            "Microsoft Store", "Photos", "Settings", "OneNote 2016", "Calculator", "Alarms & Clock",
+            "Notepad", "Paint", "File Explorer", "Movies & TV", "Tips", "PC Health Check"
         )
-        items.forEach { pair ->
-            val tile = column(4).apply {
+        val grid = GridLayout(this).apply {
+            columnCount = 6
+            useDefaultMargins = false
+            setPadding(0, dp(4), 0, dp(9))
+        }
+        pinned.forEach { name ->
+            val tile = column(2).apply {
                 gravity = Gravity.CENTER
-                tag = pair.first
+                tag = name
+                isClickable = true
                 setOnClickListener {
-                    when (pair.first) {
-                        "Edge" -> openBrowser()
+                    when (name) {
+                        "Microsoft Edge" -> openBrowser()
                         "Settings" -> settingsWindow()
-                        "Explorer" -> openExplorer()
+                        "File Explorer" -> openExplorer()
                         "Notepad" -> notesWindow()
-                        "Calendar", "Clock", "Camera", "Calculator" -> launchAndroidApp(pair.first)
-                        else -> Toast.makeText(this@MainActivity, pair.first, Toast.LENGTH_SHORT).show()
+                        "Calendar" -> launchAndroidApp("Calendar")
+                        "Alarms & Clock" -> launchAndroidApp("Clock")
+                        "Calculator" -> launchAndroidApp("Calculator")
+                        else -> Toast.makeText(this@MainActivity, name, Toast.LENGTH_SHORT).show()
                     }
                     toggleStart()
                 }
             }
-            tile.addView(icon(pair.second, blue, 36), LinearLayout.LayoutParams(dp(36), dp(36)).apply { gravity = Gravity.CENTER })
-            tile.addView(label(pair.first, 10f, ink).apply { gravity = Gravity.CENTER })
+            tile.addView(appIcon(name, 38), LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+                gravity = Gravity.CENTER
+                bottomMargin = dp(3)
+            })
+            tile.addView(label(name, 9.5f, ink).apply { gravity = Gravity.CENTER })
             grid.addView(tile, GridLayout.LayoutParams().apply {
-                width = 0; height = dp(72); columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                width = 0
+                height = dp(76)
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
             })
         }
-        panel.addView(grid)
-        search.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val q = s?.toString()?.trim()?.lowercase().orEmpty()
-                for (i in 0 until grid.childCount) {
-                    val child = grid.getChildAt(i)
-                    child.visibility = if (q.isEmpty() || child.tag.toString().lowercase().contains(q)) View.VISIBLE else View.GONE
+        content.addView(grid)
+
+        val recommendedTitle = row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label("Recommended", 15f, ink, true), LinearLayout.LayoutParams(0, dp(42), 1f))
+        }
+        content.addView(recommendedTitle)
+
+        val recommended = listOf(
+            Triple("Journal", "Recently added", "▤"),
+            Triple("Netflix", "Recently added", "N"),
+            Triple("Spotify", "Recently added", "●"),
+            Triple("Pinterest", "Recently added", "P"),
+            Triple("My Finances", "54m ago", "X"),
+            Triple("First Windows 11 Flight Blog Post", "55m ago", "W")
+        )
+        val recGrid = GridLayout(this).apply { columnCount = 2; useDefaultMargins = false }
+        recommended.forEachIndexed { index, item ->
+            val cell = row().apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(5), dp(3), dp(5), dp(3))
+                isClickable = true
+                setOnClickListener {
+                    Toast.makeText(this@MainActivity, item.first, Toast.LENGTH_SHORT).show()
                 }
             }
-            override fun afterTextChanged(s: android.text.Editable?) {}
-        })
-        gap(panel, 6)
-        val footer = row().apply {
-            setPadding(dp(6), dp(8), dp(6), dp(2))
-            addView(label("●   Local user", 12f, ink, true), LinearLayout.LayoutParams(0, dp(40), 1f))
-            addView(label("⏻", 20f, ink).apply { gravity = Gravity.CENTER; setOnClickListener { powerMenu() } },
-                LinearLayout.LayoutParams(dp(42), dp(40)))
+            val mark = label(item.third, 20f, when (item.third) {
+                "N" -> Color.RED
+                "●" -> Color.rgb(22, 185, 90)
+                "P" -> Color.rgb(205, 32, 78)
+                "X" -> Color.rgb(28, 135, 80)
+                "W" -> Color.rgb(30, 100, 190)
+                else -> blue
+            }, true).apply { gravity = Gravity.CENTER }
+            cell.addView(mark, LinearLayout.LayoutParams(dp(34), dp(38)).apply { marginEnd = dp(8) })
+            val texts = column()
+            texts.addView(label(item.first, 10f, ink, true).apply { maxLines = 1 })
+            texts.addView(label(item.second, 9f, muted))
+            cell.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+            recGrid.addView(cell, GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(48)
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(dp(2), 0, dp(4), 0)
+            })
         }
-        panel.addView(footer)
-        layer?.addView(panel, FrameLayout.LayoutParams(
-            min(dp(560), (resources.displayMetrics.widthPixels * .88f).toInt()),
-            -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        ).apply { bottomMargin = dp(62) })
-        startView = panel
+        content.addView(recGrid)
+
+        val divider = View(this).apply { setBackgroundColor(Color.rgb(226, 231, 239)) }
+        content.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(8); bottomMargin = dp(6)
+        })
+        val footer = row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(3), dp(4), 0)
+            addView(appIcon("User", 34), LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginEnd = dp(10) })
+            addView(label(prefs.getString("user_name", "Amanda Brady") ?: "Amanda Brady", 11f, ink).apply {
+                contentDescription = "User account"
+            }, LinearLayout.LayoutParams(0, dp(40), 1f))
+            addView(label("⏻", 21f, Color.rgb(70, 80, 92)).apply {
+                gravity = Gravity.CENTER
+                contentDescription = "Power"
+                setOnClickListener { powerMenu() }
+            }, LinearLayout.LayoutParams(dp(42), dp(40)))
+        }
+        content.addView(footer)
+
+        val screenW = resources.displayMetrics.widthPixels
+        val screenH = resources.displayMetrics.heightPixels
+        val density = resources.displayMetrics.density
+        val widthDp = screenW / density
+        val requestedWidth = if (widthDp >= 600) (screenW * .49f).toInt() else (screenW * .92f).toInt()
+        val panelWidth = min(dp(720), requestedWidth)
+        val panelHeight = min((screenH * .84f).toInt(), dp(740))
+        val scroller = ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            background = shape(Color.argb(248, 246, 248, 253), 9, Color.argb(225, 255, 255, 255))
+            elevation = dp(30).toFloat()
+            addView(content, ScrollView.LayoutParams(-1, -2))
+        }
+        layer?.addView(scroller, FrameLayout.LayoutParams(panelWidth, panelHeight,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(58) })
+        startView = scroller
     }
 
-    private fun closeQuick() {
+        private fun closeQuick() {
         quickView?.let { layer?.removeView(it) }
         quickView = null
     }
@@ -738,26 +898,112 @@ class MainActivity : Activity() {
         }
     }
 
-    private class Bloom(context: android.content.Context) : View(context) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private class Bloom(context: android.content.Context, private val vivid: Boolean = false) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
         override fun onDraw(canvas: Canvas) {
-            val w = width.toFloat(); val h = height.toFloat()
-            if (w <= 0 || h <= 0) return
-            val dark = context.getSharedPreferences("hyperdroid_settings", MODE_PRIVATE)
-                .getString("wallpaper", "bloom") == "dark"
-            p.shader = android.graphics.LinearGradient(0f, 0f, w, h,
-                if (dark) Color.rgb(3, 14, 36) else Color.rgb(175, 205, 249),
-                if (dark) Color.rgb(8, 47, 100) else Color.rgb(224, 235, 255), Shader.TileMode.CLAMP)
-            canvas.drawRect(0f, 0f, w, h, p); p.shader = null
-            val cx = w * .58f; val cy = h * .55f; val r = min(w, h) * .72f
-            p.shader = RadialGradient(cx, cy, r,
-                intArrayOf(Color.argb(185, 255, 255, 255), Color.argb(0, 255, 255, 255)),
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) return
+
+            val top = if (vivid) Color.rgb(153, 194, 218) else Color.rgb(166, 198, 224)
+            val bottom = if (vivid) Color.rgb(180, 205, 224) else Color.rgb(213, 228, 242)
+            paint.shader = android.graphics.LinearGradient(0f, 0f, w, h, top, bottom, Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.shader = null
+
+            val cx = w * .58f
+            val cy = h * .55f
+            val radius = min(w, h) * .76f
+            paint.shader = RadialGradient(cx, cy, radius,
+                intArrayOf(Color.argb(95, 255, 255, 255), Color.argb(0, 255, 255, 255)),
                 null, Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy, r, p); p.shader = null
-            p.color = Color.argb(70, 0, 76, 180)
-            canvas.drawOval(w * .28f, h * .22f, w * .94f, h * .88f, p)
-            p.color = Color.argb(65, 0, 140, 230)
-            canvas.drawOval(w * .35f, h * .28f, w * .86f, h * .79f, p)
+            canvas.drawCircle(cx, cy, radius, paint)
+            paint.shader = null
+
+            val colors = if (vivid) {
+                intArrayOf(Color.rgb(0, 91, 209), Color.rgb(0, 142, 222), Color.rgb(0, 159, 149),
+                    Color.rgb(83, 68, 191), Color.rgb(190, 47, 133), Color.rgb(232, 103, 63))
+            } else {
+                intArrayOf(Color.rgb(0, 87, 214), Color.rgb(0, 119, 237), Color.rgb(0, 73, 194),
+                    Color.rgb(0, 145, 239), Color.rgb(0, 55, 161), Color.rgb(0, 105, 220))
+            }
+
+            val outer = android.graphics.Path().apply {
+                moveTo(w * .10f, h * .78f)
+                cubicTo(w * .06f, h * .57f, w * .22f, h * .26f, w * .48f, h * .15f)
+                cubicTo(w * .69f, h * .06f, w * .91f, h * .18f, w * .92f, h * .39f)
+                cubicTo(w * .94f, h * .57f, w * .76f, h * .69f, w * .60f, h * .77f)
+                cubicTo(w * .47f, h * .84f, w * .39f, h * .99f, w * .23f, h * .94f)
+                cubicTo(w * .15f, h * .91f, w * .11f, h * .85f, w * .10f, h * .78f)
+                close()
+            }
+            paint.style = Paint.Style.FILL
+            paint.shader = android.graphics.LinearGradient(w * .12f, h * .12f, w * .88f, h * .90f,
+                colors[0], colors[1], Shader.TileMode.CLAMP)
+            paint.setShadowLayer(25f, 0f, 17f, Color.argb(75, 0, 35, 110))
+            canvas.drawPath(outer, paint)
+            paint.clearShadowLayer()
+            paint.shader = null
+
+            val foldOne = android.graphics.Path().apply {
+                moveTo(w * .10f, h * .78f)
+                cubicTo(w * .30f, h * .71f, w * .42f, h * .44f, w * .57f, h * .29f)
+                cubicTo(w * .73f, h * .13f, w * .89f, h * .25f, w * .91f, h * .43f)
+                cubicTo(w * .93f, h * .59f, w * .73f, h * .69f, w * .58f, h * .76f)
+                cubicTo(w * .43f, h * .84f, w * .29f, h * .92f, w * .10f, h * .78f)
+                close()
+            }
+            paint.shader = android.graphics.LinearGradient(w * .20f, h * .25f, w * .82f, h * .72f,
+                colors[2], colors[3], Shader.TileMode.CLAMP)
+            canvas.drawPath(foldOne, paint)
+            paint.shader = null
+
+            val foldTwo = android.graphics.Path().apply {
+                moveTo(w * .24f, h * .91f)
+                cubicTo(w * .35f, h * .72f, w * .42f, h * .54f, w * .61f, h * .43f)
+                cubicTo(w * .79f, h * .32f, w * .91f, h * .43f, w * .88f, h * .61f)
+                cubicTo(w * .85f, h * .80f, w * .66f, h * .91f, w * .48f, h * .94f)
+                cubicTo(w * .38f, h * .96f, w * .30f, h * .95f, w * .24f, h * .91f)
+                close()
+            }
+            paint.shader = android.graphics.LinearGradient(w * .31f, h * .45f, w * .82f, h * .93f,
+                colors[4], colors[5], Shader.TileMode.CLAMP)
+            canvas.drawPath(foldTwo, paint)
+            paint.shader = null
+
+            val inner = android.graphics.Path().apply {
+                moveTo(w * .17f, h * .72f)
+                cubicTo(w * .34f, h * .62f, w * .45f, h * .39f, w * .62f, h * .28f)
+                cubicTo(w * .75f, h * .20f, w * .84f, h * .28f, w * .86f, h * .39f)
+                cubicTo(w * .73f, h * .35f, w * .61f, h * .48f, w * .52f, h * .61f)
+                cubicTo(w * .40f, h * .76f, w * .29f, h * .81f, w * .17f, h * .72f)
+                close()
+            }
+            paint.shader = android.graphics.LinearGradient(w * .20f, h * .25f, w * .78f, h * .70f,
+                Color.argb(220, 0, 190, 255), colors[0], Shader.TileMode.CLAMP)
+            canvas.drawPath(inner, paint)
+            paint.shader = null
+
+            paint.style = Paint.Style.STROKE
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.strokeJoin = Paint.Join.ROUND
+            paint.strokeWidth = min(w, h) * .008f
+            paint.color = Color.argb(90, 255, 255, 255)
+            val highlight = android.graphics.Path().apply {
+                moveTo(w * .13f, h * .76f)
+                cubicTo(w * .29f, h * .58f, w * .43f, h * .28f, w * .68f, h * .18f)
+            }
+            canvas.drawPath(highlight, paint)
+            paint.strokeWidth = min(w, h) * .004f
+            paint.color = Color.argb(55, 255, 255, 255)
+            val highlightTwo = android.graphics.Path().apply {
+                moveTo(w * .24f, h * .88f)
+                cubicTo(w * .44f, h * .83f, w * .59f, h * .67f, w * .79f, h * .55f)
+            }
+            canvas.drawPath(highlightTwo, paint)
+            paint.style = Paint.Style.FILL
         }
     }
 }
