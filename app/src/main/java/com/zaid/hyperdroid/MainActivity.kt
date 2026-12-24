@@ -62,6 +62,7 @@ class MainActivity : Activity() {
     private var taskbarClock: TextView? = null
     private var currentScreen = "boot"
     private var touchStartY = 0f
+    private val explorerPath = mutableListOf<String>()
 
     private val clockTick = object : Runnable {
         override fun run() {
@@ -1041,6 +1042,78 @@ class MainActivity : Activity() {
         createDesktopWindow("File Explorer", root, "📁")
     }
 
+
+    private fun showExplorerDirectory(documentId: String? = null) {
+        val raw = prefs.getString("explorer_tree_uri", null)
+        if (raw.isNullOrBlank()) { openFolderTree(); return }
+        val tree = android.net.Uri.parse(raw)
+        val rootId = android.provider.DocumentsContract.getTreeDocumentId(tree)
+        if (documentId != null) explorerPath.add(documentId)
+        val currentId = explorerPath.lastOrNull() ?: rootId
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(Color.rgb(247,248,250))
+        }
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        header.addView(label("‹",26f,Color.DKGRAY,true,Gravity.CENTER).apply {
+            setOnClickListener { if (explorerPath.isNotEmpty()) { explorerPath.removeAt(explorerPath.lastIndex); showExplorerDirectory() } else showExplorerWindow() }
+        }, LinearLayout.LayoutParams(dp(42),dp(40)))
+        header.addView(label("This device",19f,Color.rgb(32,39,50),true), LinearLayout.LayoutParams(0,dp(40),1f))
+        header.addView(label("↻",22f,Color.DKGRAY,true,Gravity.CENTER).apply { setOnClickListener { showExplorerDirectory() } },
+            LinearLayout.LayoutParams(dp(40),dp(40)))
+        page.addView(header)
+        addGap(page,8)
+        page.addView(label("Storage  ›  " + (explorerPath.size + 1),11f,Color.GRAY))
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply { addView(list) }
+        page.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
+        try {
+            val uri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree,currentId)
+            val cols = arrayOf(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
+                android.provider.DocumentsContract.Document.COLUMN_SIZE)
+            var count = 0
+            contentResolver.query(uri,cols,null,null,android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME+" ASC")?.use { c ->
+                val ci=c.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val cn=c.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val cm=c.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE)
+                val cs=c.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_SIZE)
+                while(c.moveToNext()) {
+                    val id=c.getString(ci); val name=c.getString(cn) ?: "Untitled"; val mime=c.getString(cm) ?: "*/*"
+                    val folder=mime==android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+                    val size=if(cs>=0 && !c.isNull(cs)) c.getLong(cs) else 0L
+                    val row=LinearLayout(this).apply {
+                        orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
+                        setPadding(dp(10),dp(9),dp(10),dp(9)); background=rounded(Color.WHITE,9,Color.rgb(229,233,239))
+                        isClickable=true; isFocusable=true
+                    }
+                    row.addView(FluentIconView(this,if(folder) "folder" else "document",Color.rgb(42,112,185),Color.TRANSPARENT),
+                        LinearLayout.LayoutParams(dp(38),dp(38)))
+                    val words=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(9),0,0,0) }
+                    words.addView(label(name,13f,Color.rgb(32,39,50),true))
+                    words.addView(label(if(folder) "Folder" else if(size>0) (size/1024).toString()+" KB" else mime,10f,Color.GRAY))
+                    row.addView(words,LinearLayout.LayoutParams(0,-2,1f))
+                    row.addView(label(if(folder) "›" else "",20f,Color.GRAY))
+                    row.setOnClickListener {
+                        if(folder) showExplorerDirectory(id) else try {
+                            val file=android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,id)
+                            startActivity(Intent(Intent.ACTION_VIEW).apply { setDataAndType(file,mime); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) })
+                        } catch(_:Exception) { Toast.makeText(this,"ماكو تطبيق يفتح هذا الملف",Toast.LENGTH_SHORT).show() }
+                    }
+                    list.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(6) })
+                    count++
+                }
+            }
+            if(count==0) list.addView(label("هذا المجلد فارغ",14f,Color.GRAY,false,Gravity.CENTER).apply { setPadding(0,dp(32),0,dp(32)) })
+        } catch(_: SecurityException) {
+            list.addView(label("انتهت صلاحية الوصول. اختار المجلد مرة ثانية.",13f,Color.DKGRAY))
+            list.addView(actionTile("اختيار مجلد","منح صلاحية الوصول","📁") { explorerPath.clear(); openFolderTree() })
+        } catch(_: Exception) { list.addView(label("تعذر قراءة محتويات هذا المجلد",13f,Color.DKGRAY)) }
+        createDesktopWindow("File Explorer",page,"📁")
+    }
+
     private fun openFolderTree() {
         try {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
@@ -1471,7 +1544,9 @@ class MainActivity : Activity() {
                     val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                     contentResolver.takePersistableUriPermission(treeUri, flags)
                     prefs.edit().putString("explorer_tree_uri", treeUri.toString()).apply()
-                    Toast.makeText(this, "Folder access saved. Android's secure file browser is ready.", Toast.LENGTH_LONG).show()
+                    explorerPath.clear()
+                    Toast.makeText(this, "تم ربط المجلد", Toast.LENGTH_SHORT).show()
+                    showExplorerDirectory()
                 } catch (_: Exception) {
                     Toast.makeText(this, "Folder selected, but persistent access was not granted.", Toast.LENGTH_LONG).show()
                 }
