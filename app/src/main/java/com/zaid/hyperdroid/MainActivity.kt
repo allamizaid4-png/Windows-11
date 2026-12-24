@@ -818,7 +818,14 @@ class MainActivity : Activity() {
         side.addView(text("Settings", 14f, ink, true).apply {
             setPadding(d(10), d(12), d(10), d(12))
         })
-        side.addView(profile, LinearLayout.LayoutParams(-1, d(58)).apply { bottomMargin = d(12) })
+        val sideProfile = horizontal().apply {
+            background = rounded(Color.WHITE, 12, Color.rgb(229, 233, 240))
+            setPadding(d(8), d(7), d(6), d(7))
+        }
+        sideProfile.addView(appIcon("●", Color.rgb(65, 125, 190), 34),
+            LinearLayout.LayoutParams(d(34), d(34)).apply { marginEnd = d(7) })
+        sideProfile.addView(text("Local user", 11f, ink, true))
+        side.addView(sideProfile, LinearLayout.LayoutParams(-1, d(50)).apply { bottomMargin = d(12) })
         listOf("Home", "System", "Bluetooth & devices", "Network & internet", "Personalization",
             "Desktop mode", "Apps", "Accounts", "Time & language", "Accessibility", "Privacy & security", "Windows Update").forEach { name ->
             side.addView(text(name, 10f, if (name == "Home") blue else ink, name == "Home").apply {
