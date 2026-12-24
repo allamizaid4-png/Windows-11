@@ -234,17 +234,17 @@ class MainActivity : Activity() {
         frame.addView(BloomWallpaper(this), FrameLayout.LayoutParams(-1, -1))
 
         val shortcuts = vertical(8)
-        val shortcutItems = listOf(
-            Triple("▣", "This PC") { openExplorer() },
-            Triple("▤", "Recycle Bin") { showRecycleBin() },
-            Triple("🌐", "Microsoft Edge") { openBrowser() },
-            Triple("▦", "Apps") { showApps() }
+        val shortcutItems: List<Pair<String, () -> Unit>> = listOf(
+            "▣" to ({ openExplorer() }),
+            "▤" to ({ showRecycleBin() }),
+            "🌐" to ({ openBrowser() }),
+            "▦" to ({ showApps() })
         )
         shortcutItems.forEach { item ->
             val tile = vertical(3).apply {
                 gravity = Gravity.CENTER
                 isClickable = true
-                setOnClickListener { item.third() }
+                setOnClickListener { item.second() }
             }
             tile.addView(text(item.first, 31f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
             tile.addView(text(item.second, 11f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
