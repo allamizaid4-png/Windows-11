@@ -74,7 +74,7 @@ jobs:
             sleep 3
             adb shell screencap -p /sdcard/hyperdroid-desktop.png
             adb pull /sdcard/hyperdroid-desktop.png hyperdroid-desktop.png
-            adb shell input tap 555 986
+            adb shell input tap 557 897
             sleep 2
             adb shell screencap -p /sdcard/hyperdroid-start.png
             adb pull /sdcard/hyperdroid-start.png hyperdroid-start.png
