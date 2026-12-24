@@ -1366,7 +1366,7 @@ class MainActivity : Activity() {
         currentScreen = "about"
         val (page, body) = makePage("About HyperDroid", "Windows-inspired desktop experience for Android")
         body.addView(label("HyperDroid", 28f, textColor, true))
-        body.addView(label("Version 0.5.1", 14f, muted))
+        body.addView(label("Version 0.5.4", 14f, muted))
         addGap(body, 20)
         body.addView(label("What this app does", 16f, textColor, true))
         body.addView(label("• Provides a desktop-style home screen, Start menu, taskbar, app list, search, settings shortcuts and a Windows-inspired lock preview.\n• Can be used as a regular app or selected as the Android Home launcher.\n• Uses Android to open installed applications and protected files.",
@@ -1432,6 +1432,18 @@ class MainActivity : Activity() {
                 showDesktop()
             } else {
                 Toast.makeText(this, "Home launcher was not changed", Toast.LENGTH_SHORT).show()
+            }
+        } else if (requestCode == 72 && resultCode == RESULT_OK) {
+            val treeUri = data?.data
+            if (treeUri != null) {
+                try {
+                    val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    contentResolver.takePersistableUriPermission(treeUri, flags)
+                    prefs.edit().putString("explorer_tree_uri", treeUri.toString()).apply()
+                    Toast.makeText(this, "Folder access saved. Android's secure file browser is ready.", Toast.LENGTH_LONG).show()
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Folder selected, but persistent access was not granted.", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
